@@ -44,7 +44,9 @@
 2. Add edges in `packages/seed-data/src/edges.ts`
 3. Add events in `packages/seed-data/src/events.ts`
 4. Run data integrity tests: `pnpm --filter seed-data test`
-5. Restart backend to load new data
+5. Start the backend against an empty local Neo4j database to verify the
+   revised seed data in the app. Startup inserts seed data only when the
+   database contains no `Person` nodes. See [seed data hydration](backend-guide.md#seed-data-hydration).
 
 ## Adding a New Edge Type
 
