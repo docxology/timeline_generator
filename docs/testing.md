@@ -17,9 +17,16 @@ pnpm --filter backend test
 
 # Watch mode
 pnpm --filter shared exec vitest
+```
 
-# With coverage (install the provider once: pnpm add -D @vitest/coverage-v8)
-pnpm --filter shared exec vitest run --coverage
+After [installing the locked workspace](getting-started.md#install-and-verify),
+you can add the V8 coverage provider to `shared` at its installed Vitest
+version. This updates the shared package manifest and the workspace lockfile.
+
+```bash
+vitest_version=$(pnpm --filter shared exec node -p 'require("vitest/package.json").version') &&
+  pnpm --filter shared add --save-dev --save-exact "@vitest/coverage-v8@$vitest_version" &&
+  pnpm --filter shared exec vitest run --coverage
 ```
 
 ## Test Structure
