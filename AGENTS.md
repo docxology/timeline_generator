@@ -3,7 +3,7 @@
 ## Project Identity
 
 - **Name**: Timeline Generator
-- **Version**: 1.0.0
+- See the [workspace manifest](package.json) for the current version.
 - **Stack**: React/D3 frontend · Fastify/Neo4j backend · Zod schemas · Vitest
 - **Theme**: Black, Gray, White, Red — no blue
 
