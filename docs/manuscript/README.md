@@ -1,8 +1,10 @@
 # Timeline Generator software manuscript
 
 The manuscript describes the application's data model, browser interaction,
-and verification with a fictional graph. The ordered sources run from the
-[abstract](00_abstract.md) through the [scope and limitations](04_scope.md).
+and verification with a fictional graph. Read the [abstract](00_abstract.md),
+[introduction](01_introduction.md), [design](02_design.md),
+[local verification](03_verification.md), and [scope and limitations](04_scope.md)
+in order. The [status note](MANUSCRIPT_STATUS.md) records the scope of the evidence.
 The [bibliography](references.bib) supplies the final references section.
 [CITATION.cff](../../CITATION.cff) identifies the software for citation.
 
