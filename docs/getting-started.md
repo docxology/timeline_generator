@@ -21,12 +21,10 @@ The test suite uses checked-in seed and in-memory test fixtures. See
 ## Start the local application
 
 ```sh
-docker compose up -d
-docker compose ps
-pnpm dev
+docker compose up -d --wait neo4j && pnpm dev
 ```
 
-Wait for Neo4j to report healthy before starting the backend. On first boot
+Compose waits for Neo4j to pass its configured health check. On first boot
 the backend applies uniqueness constraints and inserts the seed data when
 there are no Person nodes. The browser interface is on port 5173 and the
 API is on port 3001. Vite proxies `/api` to the backend. Run
