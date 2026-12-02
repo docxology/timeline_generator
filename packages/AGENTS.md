@@ -1,14 +1,13 @@
 # AGENTS.md — packages/
 
-Monorepo workspace root. Contains 4 TypeScript packages with strict dependency ordering.
+Monorepo workspace root. See the [workspace source map](../docs/developer/workspace.md) for package entrypoints, module guides, and test locations.
 
 ## Package Graph
 
 ```
-shared (no deps)
-  └── seed-data (depends on shared)
-        ├── backend (depends on shared + seed-data)
-        └── frontend (depends on shared)
+seed-data → shared
+backend → shared, seed-data
+frontend → shared
 ```
 
 ## Build Order
