@@ -1,4 +1,4 @@
-import { IGraphStore } from './store.js';
+import { getTimelineTimeRange, type IGraphStore } from './store.js';
 import type { Person, Edge, TemporalEvent, TimelineData, PathResult, NetworkResponse } from 'shared';
 import { EdgeType } from 'shared';
 import { getDriver } from './neo4j.js';
@@ -433,8 +433,6 @@ export class Neo4jStore implements IGraphStore {
             const pResult = await session.executeRead(tx => tx.run(personQuery, params));
 
             const personsSet = new Set<string>();
-            let minYear = Infinity;
-            let maxYear = -Infinity;
 
             const timelinePersons = pResult.records.map(r => {
                 const p = this.mapNodeToPerson(r.get('p'));
@@ -445,9 +443,6 @@ export class Neo4jStore implements IGraphStore {
 
                 const birthYear = p.birthDate ? parseInt(p.birthDate.substring(0, 4)) : null;
                 const deathYear = p.deathDate ? parseInt(p.deathDate.substring(0, 4)) : null;
-                if (birthYear !== null && birthYear < minYear) minYear = birthYear;
-                if (deathYear !== null && deathYear > maxYear) maxYear = deathYear;
-                if (birthYear !== null && (deathYear === null) && 2026 > maxYear) maxYear = 2026;
 
                 return {
                     id: p.id,
@@ -484,10 +479,7 @@ export class Neo4jStore implements IGraphStore {
             return {
                 persons: timelinePersons,
                 edges: timelineEdges,
-                timeRange: {
-                    min: minYear === Infinity ? 1850 : minYear,
-                    max: maxYear === -Infinity ? 2025 : maxYear,
-                },
+                timeRange: getTimelineTimeRange(timelinePersons),
             };
         } finally {
             await session.close();
