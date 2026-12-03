@@ -1,4 +1,4 @@
-# @timeline-generator/shared
+# Shared package
 
 Shared TypeScript types, Zod schemas, enums, and constants used across all packages.
 
@@ -19,8 +19,10 @@ import { PersonSchema, EdgeType, DOMAIN_COLORS } from 'shared';
 
 ## Tests
 
-72 tests in `src/__tests__/`:
+The [source suites](shared/tests.md) cover these modules.
 
 - `constants.test.ts` — Enum completeness, color map coverage
 - `schemas.test.ts` — Parse/reject validation
-- `exports.test.ts` — Barrel export completeness (140 assertions)
+- `exports.test.ts` — Barrel export completeness
+
+[Shared developer guide](shared/README.md).
