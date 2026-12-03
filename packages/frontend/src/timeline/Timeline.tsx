@@ -50,10 +50,11 @@ export default function Timeline({ width, height }: TimelineProps) {
     }, [persons]);
 
     useEffect(() => {
-        if (!svgRef.current || sortedPersons.length === 0) return;
+        if (!svgRef.current) return;
 
         const svg = d3.select(svgRef.current);
         svg.selectAll('*').remove();
+        if (sortedPersons.length === 0) return;
 
         const margin = { top: 20, right: 20, bottom: 30, left: 10 };
         const innerWidth = width - margin.left - margin.right;
