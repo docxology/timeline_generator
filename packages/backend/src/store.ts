@@ -56,6 +56,31 @@ export interface IGraphStore {
     getCounts(): Promise<{ persons: number; edges: number; events: number }>;
 }
 
+/**
+ * Compute timeline bounds from birth and death years, using the current year
+ * for open lifespans and as the upper bound when dates are unavailable.
+ * @param persons - Timeline records in the requested selection.
+ * @returns Inclusive range of calendar years.
+ */
+export function getTimelineTimeRange(persons: TimelineData['persons']): TimelineData['timeRange'] {
+    const currentYear = new Date().getFullYear();
+    let min = Infinity;
+    let max = -Infinity;
+
+    for (const { birthYear, deathYear } of persons) {
+        const hasDeathYear = deathYear !== null && Number.isFinite(deathYear);
+        if (birthYear !== null && Number.isFinite(birthYear)) {
+            min = Math.min(min, birthYear);
+            max = Math.max(max, birthYear, hasDeathYear ? deathYear : currentYear);
+        } else if (hasDeathYear) {
+            max = Math.max(max, deathYear);
+        }
+    }
+
+    const endYear = max === -Infinity ? currentYear : max;
+    return { min: min === Infinity ? Math.min(1850, endYear) : min, max: endYear };
+}
+
 // ─── Singleton Store Instance ─────────────────────────────────────────
 
 /** The active graph store instance. Set during server initialization. */

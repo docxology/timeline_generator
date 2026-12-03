@@ -9,7 +9,7 @@ import type { Person, Edge, TemporalEvent, TimelineData, PathResult, NetworkResp
 import { EdgeType } from 'shared';
 import { v4 as uuid } from 'uuid';
 import { seedPersons, seedEdges, seedEvents } from 'seed-data';
-import { IGraphStore } from '../store.js';
+import { getTimelineTimeRange, type IGraphStore } from '../store.js';
 
 /**
  * In-memory graph store for fast, isolated unit testing.
@@ -161,13 +161,9 @@ export class MemoryStore implements IGraphStore {
     async getTimelineData(personIds?: string[]): Promise<TimelineData> {
         const persons = personIds ? personIds.map(id => this.persons.get(id)).filter(Boolean) as Person[] : Array.from(this.persons.values());
         const personIdSet = new Set(persons.map(p => p.id));
-        let minYear = Infinity, maxYear = -Infinity;
         const timelinePersons = persons.map(p => {
             const birthYear = p.birthDate ? parseInt(p.birthDate.substring(0, 4)) : null;
             const deathYear = p.deathDate ? parseInt(p.deathDate.substring(0, 4)) : null;
-            if (birthYear !== null && birthYear < minYear) minYear = birthYear;
-            if (deathYear !== null && deathYear > maxYear) maxYear = deathYear;
-            if (birthYear !== null && deathYear === null && 2026 > maxYear) maxYear = 2026;
             const events = Array.from(this.events.values()).filter(e => e.personId === p.id).sort((a, b) => a.date.localeCompare(b.date));
             return { id: p.id, name: p.canonicalName, birthYear, deathYear, domain: p.primaryDomain || 'default', events };
         });
@@ -176,7 +172,7 @@ export class MemoryStore implements IGraphStore {
             startYear: e.startDate ? parseInt(e.startDate.substring(0, 4)) : null,
             endYear: e.endDate ? parseInt(e.endDate.substring(0, 4)) : null, confidence: e.confidence,
         }));
-        return { persons: timelinePersons, edges: timelineEdges, timeRange: { min: minYear === Infinity ? 1850 : minYear, max: maxYear === -Infinity ? 2025 : maxYear } };
+        return { persons: timelinePersons, edges: timelineEdges, timeRange: getTimelineTimeRange(timelinePersons) };
     }
 
     async getDegreesMap(): Promise<Map<string, number>> {
