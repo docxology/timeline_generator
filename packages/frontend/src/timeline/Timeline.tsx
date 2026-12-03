@@ -25,17 +25,19 @@ export default function Timeline({ width, height }: TimelineProps) {
     const timeWindowEnd = useGraphStore(s => s.timeWindowEnd);
     const setTimeWindow = useGraphStore(s => s.setTimeWindow);
 
+    const currentYear = new Date().getFullYear();
     const timeRange = useMemo(() => {
         let min = Infinity, max = -Infinity;
         persons.forEach(p => {
             const b = p.birthDate ? parseInt(p.birthDate.substring(0, 4)) : null;
             const d = p.deathDate ? parseInt(p.deathDate.substring(0, 4)) : null;
             if (b !== null && b < min) min = b;
+            if (b !== null && b > max) max = b;
             if (d !== null && d > max) max = d;
-            if (b !== null && d === null && 2026 > max) max = 2026;
+            if (b !== null && d === null && currentYear > max) max = currentYear;
         });
-        return { min: min === Infinity ? 1850 : min - 5, max: max === -Infinity ? 2026 : max + 5 };
-    }, [persons]);
+        return { min: min === Infinity ? 1850 : min - 5, max: max === -Infinity ? currentYear : max + 5 };
+    }, [persons, currentYear]);
 
     const sortedPersons = useMemo(() => {
         return [...persons]
@@ -143,7 +145,7 @@ export default function Timeline({ width, height }: TimelineProps) {
             .attr('x', d => xScale(parseInt(d.birthDate!.substring(0, 4))))
             .attr('width', d => {
                 const birth = parseInt(d.birthDate!.substring(0, 4));
-                const death = d.deathDate ? parseInt(d.deathDate.substring(0, 4)) : 2026;
+                const death = d.deathDate ? parseInt(d.deathDate.substring(0, 4)) : currentYear;
                 return Math.max(2, xScale(death) - xScale(birth));
             })
             .attr('height', barHeight)
@@ -176,7 +178,8 @@ export default function Timeline({ width, height }: TimelineProps) {
                 });
         }
 
-    }, [sortedPersons, width, height, timeRange, selectedPersonId, selectPerson, hoverPerson, setTimeWindow, timeWindowStart, timeWindowEnd]);
+    }, [sortedPersons, width, height, timeRange, currentYear, selectedPersonId, selectPerson, hoverPerson,
+        setTimeWindow, timeWindowStart, timeWindowEnd]);
 
     return (
         <div className="relative">
