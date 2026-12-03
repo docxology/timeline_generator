@@ -57,10 +57,13 @@ export default function Timeline({ width, height }: TimelineProps) {
         if (sortedPersons.length === 0) return;
 
         const margin = { top: 20, right: 20, bottom: 30, left: 10 };
-        const innerWidth = width - margin.left - margin.right;
         const innerHeight = height - margin.top - margin.bottom;
         const barHeight = Math.min(14, Math.max(6, innerHeight / sortedPersons.length - 2));
         const barGap = Math.max(1, barHeight * 0.3);
+        const showLabels = barHeight >= 8;
+        const labelGap = 4;
+        if (showLabels) margin.left = Math.max(margin.left, Math.min(64, width / 4));
+        const innerWidth = width - margin.left - margin.right;
 
         const xScale = d3.scaleLinear()
             .domain([timeRange.min, timeRange.max])
@@ -141,6 +144,8 @@ export default function Timeline({ width, height }: TimelineProps) {
             .on('mouseenter', (_, d) => hoverPerson(d.id))
             .on('mouseleave', () => hoverPerson(null));
 
+        personGroup.append('title').text(d => d.canonicalName);
+
         // Lifespan bars
         personGroup.append('rect')
             .attr('x', d => xScale(parseInt(d.birthDate!.substring(0, 4))))
@@ -156,12 +161,12 @@ export default function Timeline({ width, height }: TimelineProps) {
             .attr('stroke', d => d.id === selectedPersonId ? 'var(--selection-ring)' : 'none')
             .attr('stroke-width', 1.5);
 
-        // Person name labels (only if space allows)
-        if (barHeight >= 8) {
+        // Draw names in the space before each bar, omitting any that still do not fit.
+        if (showLabels) {
             personGroup.append('text')
                 .attr('x', d => {
                     const birth = parseInt(d.birthDate!.substring(0, 4));
-                    return xScale(birth) - 4;
+                    return xScale(birth) - labelGap;
                 })
                 .attr('y', barHeight / 2)
                 .attr('dy', '0.35em')
@@ -176,7 +181,11 @@ export default function Timeline({ width, height }: TimelineProps) {
                         return parts.length > 1 ? `${parts[0][0]}. ${parts[parts.length - 1]}` : name.substring(0, 15);
                     }
                     return name;
-                });
+                })
+                .filter(function () {
+                    return this.getBBox().x + margin.left < labelGap;
+                })
+                .remove();
         }
 
     }, [sortedPersons, width, height, timeRange, currentYear, selectedPersonId, selectPerson, hoverPerson,
