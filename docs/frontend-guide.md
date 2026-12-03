@@ -58,7 +58,10 @@ The D3 force-directed graph visualization. Key features:
 
 SVG timeline with:
 
-- **Lifespan bars** — horizontal bars from birth year to death year (or present)
+- **Lifespan bars** — horizontal bars from birth year to recorded death year.
+  If the death date is absent, the bar extends to the browser's current
+  calendar year. A future birth without a death date appears as a short
+  marker at its birth year.
 - **Domain coloring** — bars match person's primary domain
 - **Decade gridlines** — subtle reference lines
 - **d3-brush** — drag to select a time window, which filters the graph edges
