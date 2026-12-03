@@ -1,8 +1,8 @@
 # Getting started
 
 Use the [Node.js version pinned in the workspace](../.node-version). The
-tested package manager is pnpm 11.25.0, which requires Node.js 22.13.0 or
-newer. Install it with `npm install -g pnpm@11.25.0`.
+tested package manager is pnpm 11.29.0, which requires Node.js 22.13.0 or
+newer. Install it with `npm install -g pnpm@11.29.0`.
 
 Docker with the Compose plugin is required for the standard Neo4j-backed
 development server. The native build and tests run without Docker.

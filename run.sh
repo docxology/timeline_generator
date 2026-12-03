@@ -71,7 +71,7 @@ if command -v node &>/dev/null; then
     NODE_VER=$(node -v)
     ok "Node.js $NODE_VER"
 else
-    fail "Node.js not found. Install the version in .node-version. pnpm 11.25.0 requires Node.js 22.13.0 or newer."
+    fail "Node.js not found. Install the version in .node-version. pnpm 11.29.0 requires Node.js 22.13.0 or newer."
 fi
 
 # pnpm
@@ -79,7 +79,7 @@ if command -v pnpm &>/dev/null; then
     PNPM_VER=$(pnpm -v)
     ok "pnpm $PNPM_VER"
 else
-    fail "pnpm not found. Run npm install -g pnpm@11.25.0"
+    fail "pnpm not found. Run npm install -g pnpm@11.29.0"
 fi
 
 # Docker
