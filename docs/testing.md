@@ -16,12 +16,12 @@ pnpm --filter seed-data test src/__tests__
 pnpm --filter backend test src/__tests__
 
 # Watch mode
-pnpm --filter shared exec vitest
+pnpm --filter shared exec vitest --dir src
 ```
 
-Use the `src/__tests__` filter when recording source-only results. A workspace
-build can leave compiled test copies under `dist/__tests__`, and the unfiltered
-command can collect those copies alongside the TypeScript sources.
+The root `pnpm test` command searches each package’s `src` directory. The
+individual package commands also select source tests, since workspace builds
+can leave compiled copies under `dist/__tests__`.
 
 After [installing the locked workspace](getting-started.md#install-and-verify),
 you can add the V8 coverage provider to `shared` at its installed Vitest
@@ -30,7 +30,7 @@ version. This updates the shared package manifest and the workspace lockfile.
 ```bash
 vitest_version=$(pnpm --filter shared exec node -p 'require("vitest/package.json").version') &&
   pnpm --filter shared add --save-dev --save-exact "@vitest/coverage-v8@$vitest_version" &&
-  pnpm --filter shared exec vitest run --coverage
+  pnpm --filter shared exec vitest run --dir src --coverage
 ```
 
 ## Test Structure
