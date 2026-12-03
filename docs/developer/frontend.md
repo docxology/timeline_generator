@@ -1,4 +1,4 @@
-# @timeline-generator/frontend
+# Frontend package
 
 React SPA with D3 force-directed graph, SVG timeline, and Perplexity research panel.
 
@@ -10,7 +10,7 @@ src/
 ├── main.tsx             # React root mount
 ├── index.css            # Design system (CSS vars, components, utilities)
 ├── api/
-│   └── client.ts        # 16-method API client (fetchJSON wrapper)
+│   └── client.ts        # Browser API client (fetchJSON wrapper)
 ├── components/
 │   ├── LeftPanel.tsx     # Person directory, search, layer controls
 │   ├── RightPanel.tsx    # Person detail + edge inspector
@@ -45,3 +45,5 @@ pnpm --filter frontend build   # Production build
 - **Accessibility**: aria-labels, role="dialog", keyboard navigation
 - **Enrich Profile**: One-click ✨ button in RightPanel for direct Perplexity enrichment
 - **Gold selection glow**: Selected node gets animated gold (#FFD700) ring
+
+[Frontend developer guide](frontend/README.md).

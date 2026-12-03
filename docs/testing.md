@@ -10,14 +10,18 @@ The project uses [Vitest](https://vitest.dev/) for the shared, seed-data, and ba
 # Shared, seed-data, and backend suites
 pnpm test
 
-# Specific package
-pnpm --filter shared test
-pnpm --filter seed-data test
-pnpm --filter backend test
+# Source tests for one package
+pnpm --filter shared test src/__tests__
+pnpm --filter seed-data test src/__tests__
+pnpm --filter backend test src/__tests__
 
 # Watch mode
 pnpm --filter shared exec vitest
 ```
+
+Use the `src/__tests__` filter when recording source-only results. A workspace
+build can leave compiled test copies under `dist/__tests__`, and the unfiltered
+command can collect those copies alongside the TypeScript sources.
 
 After [installing the locked workspace](getting-started.md#install-and-verify),
 you can add the V8 coverage provider to `shared` at its installed Vitest
@@ -48,7 +52,7 @@ packages/
         └── data-integrity.test.ts  # Referential integrity, schema validation, edge type consistency (28 tests)
 ```
 
-## Test Summary
+## Source test inventory
 
 | Package | Files | Tests | Coverage |
 |---|---|---|---|

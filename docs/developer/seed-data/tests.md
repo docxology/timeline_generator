@@ -1,6 +1,6 @@
 # seed-data/src/__tests__/
 
-23 referential integrity tests in `data-integrity.test.ts`.
+Referential integrity tests live in [`data-integrity.test.ts`](../../../packages/seed-data/src/__tests__/data-integrity.test.ts).
 
 Validates:
 

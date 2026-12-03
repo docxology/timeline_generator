@@ -1,4 +1,4 @@
-# @timeline-generator/backend
+# Backend package
 
 Fastify REST API backed by Neo4j graph database, 19 endpoints including health, and Perplexity AI integration.
 
@@ -14,9 +14,9 @@ src/
 │   ├── graph.ts       # 3 graph query routes (timeline, paths, full)
 │   └── research.ts    # 2 Perplexity research routes
 └── __tests__/
-    ├── store.test.ts           # 51 unit tests for IGraphStore
-    ├── routes.test.ts          # 45 store-level route cases and normalization cases
-    └── research-routes.test.ts # 8 HTTP integration tests for add/enrich
+    ├── store.test.ts           # In-memory IGraphStore cases
+    ├── routes.test.ts          # Store-level route cases and normalization cases
+    └── research-routes.test.ts # Fastify injection cases for add/enrich
 ```
 
 ## Key Components
@@ -41,7 +41,7 @@ Route modules register the application endpoints. The server adds `/api/health`.
 
 ```bash
 pnpm --filter backend dev      # Start on port 3001
-pnpm --filter backend test     # 104 tests
+pnpm --filter backend test     # Run the backend suite
 pnpm --filter backend build    # tsc → dist/
 ```
 
@@ -51,3 +51,5 @@ pnpm --filter backend build    # tsc → dist/
 |----------|----------|-------------|
 | `PERPLEXITY_API_KEY` | No | Enables AI research; graceful fallback if missing |
 | `PORT` | No | Server port (default: 3001) |
+
+[Backend developer guide](backend/README.md).

@@ -7,7 +7,7 @@ Frontend source directory. Entry point: `main.tsx` → `App.tsx`.
 | `main.tsx` | React root mount |
 | `App.tsx` | Root layout: 3-panel + toolbar + modal |
 | `index.css` | Design system (CSS vars, components, scrollbar, animations) |
-| `api/` | API client (`client.ts`) — 16 typed methods |
+| [`api/`](api.md) | Browser API client in `client.ts` |
 | `components/` | LeftPanel, RightPanel, ResearchPanel, LayerPanel |
 | `graph/` | GraphCanvas — D3 force-directed visualization |
 | `store/` | Zustand stores (graphStore + uiStore) |
