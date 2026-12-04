@@ -79,7 +79,7 @@ On first boot, if the Neo4j database is empty:
 3. All seed edges (42) are inserted as typed relationships
 4. All seed events (46) are inserted as `:Event` nodes linked via `-[:HAS_EVENT]->`
 
-Subsequent boots detect existing data and skip hydration.
+The empty-graph check and all seed inserts run in one write transaction. An interrupted first boot rolls back the partial graph, so the next start can retry. Subsequent boots detect existing persons and skip hydration.
 
 ## Route Modules
 
