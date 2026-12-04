@@ -72,14 +72,17 @@ Defines the storage contract. All routes import and call methods on a lazy proxy
 
 **File:** `packages/backend/src/hydrate.ts`
 
-On first boot, if the Neo4j database is empty:
+At startup, the server applies uniqueness constraints for `Person.id` and
+`Event.id` before seed hydration. In one write transaction, hydration checks
+for existing `:Person` nodes. If none exist, it inserts:
 
-1. Uniqueness constraints are applied (`Person.id`, `Event.id`)
-2. All seed persons (20) are inserted as `:Person` nodes
-3. All seed edges (42) are inserted as typed relationships
-4. All seed events (46) are inserted as `:Event` nodes linked via `-[:HAS_EVENT]->`
+1. All seed persons (20) as `:Person` nodes
+2. All seed edges (42) as typed relationships
+3. All seed events (46) as `:Event` nodes linked via `-[:HAS_EVENT]->`
 
-The empty-graph check and all seed inserts run in one write transaction. An interrupted first boot rolls back the partial graph, so the next start can retry. Subsequent boots detect existing persons and skip hydration.
+If a seed insert fails before commit, the transaction rolls back its inserts
+and a later start can retry. If any `:Person` nodes already exist, hydration
+skips the seed inserts.
 
 ## Route Modules
 
