@@ -5,6 +5,6 @@
 [fictional graph](../fixtures/fictional-graph.json) using the built frontend and
 the in-memory test store.
 
-The [figure registry](../figure_registry.json) records its filename, caption
-and alt text. Follow the [render guide](../README.md#render-and-validate) to
+The [figure registry](../figure_registry.json) binds the filename and alt
+text to the figure label. The verification section supplies the caption. Follow the [render guide](../README.md#render-and-validate) to
 stage the capture and registry with the pinned Template.
