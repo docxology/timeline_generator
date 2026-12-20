@@ -37,7 +37,7 @@ List all persons with optional filters.
 
 | Param | Type | Description |
 |---|---|---|
-| `search` | `string` | Case-insensitive substring match against canonical and alternate names in Neo4j |
+| `search` | `string` | Search text passed to the store. Neo4j searches canonical names case-insensitively. |
 | `domain` | `string` | Filter by primary domain |
 | `minYear` | `number` | Birth year minimum |
 | `maxYear` | `number` | Birth year maximum |
@@ -323,15 +323,19 @@ Research a person using Perplexity Sonar API. Returns structured biographical da
 
 **When `addToGraph: true`:**
 
-- If person doesn't exist in graph, creates person + matched edges + events
-- Response includes `addedToGraph: true` and `addedEdges: [...]`
-- If the store search for the returned canonical name finds a match, reports
-  `addedToGraph: false` and the first match as `existingPersonId`
+- If the store search for the returned canonical name finds no match, the
+  route creates a person and reports `addedToGraph: true`. It processes
+  suggested edges and events when supplied. `addedEdges` appears when edge
+  suggestions were supplied.
+- If the store search finds a match, the response reports `addedToGraph: false`
+  and the first search result as `existingPersonId`.
 
 Live research requires `PERPLEXITY_API_KEY`. A missing key returns a normal HTTP
 response with `person: null`, `error`, `query` and `summary`, with no provider
-call. A blank query returns `400`. A provider response that cannot be parsed
-as JSON is returned as a summary with `person: null` and `parseError: true`.
+call. A blank query returns `400`. When a decoded provider response contains
+message text that cannot be parsed as JSON, the route returns that text as
+the summary with `person: null` and `parseError: true`. Provider request
+failures and failures decoding the outer response body return `500`.
 For live requests, the graph's current canonical person names are included in
 the provider prompt. See [Research](research.md) for setup and data handling.
 
