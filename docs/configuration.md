@@ -118,7 +118,7 @@ allowBuilds:
 - `neo4j-driver` — Neo4j Bolt protocol driver
 - `dotenv` — environment variable loading
 - `shared`, `seed-data` (workspace) — data and types
-- `uuid` — ID generation
+- `uuid` — ID generation for new persons, edges and events. Seed hydration retains the [authored person identifiers](seed-data.md#persons).
 - `pino-pretty` — log formatting
 - `tsx` (dev) — TypeScript execution
 - `@types/node` (dev) — Node type definitions (`uuid` ships its own types)

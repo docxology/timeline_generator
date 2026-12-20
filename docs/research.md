@@ -115,7 +115,7 @@ This structured output is parsed and mapped to the Timeline Generator schema for
 
 ### Existing Node Context
 
-Live requests include the existing graph’s canonical person names in the provider prompt. The backend compares suggested target names with local canonical names and aliases before creating edges. Suggestions without a local match are skipped.
+Live requests include the existing graph’s canonical person names in the provider prompt. The backend creates edges only for case-insensitive exact matches with local canonical names or aliases. Suggestions without a local match are skipped.
 
 ### Data Normalization
 
@@ -126,6 +126,31 @@ When research creates a new graph person, `normalizePersonData()` prepares the p
 - `confidence` is clamped to `[0, 1]` (defaults to `0.5`)
 - `birthDate` / `deathDate` are preserved when present
 - `tags`, `alternateNames`, `affiliations` default to `[]`
+
+### Research results and graph writes
+
+The response can include provider citation URLs in `citations`. Writing
+those URLs to `Person.provenance` or `Edge.evidence` requires a separate
+explicit graph update.
+
+Research adds a person only when `addToGraph` is true and the store search
+returns no match for the proposed canonical name. An existing match is returned
+as a reference to the first result. Both research paths compare each suggested
+target for case-insensitive exact equality with a canonical name or alias
+on the loaded person records. They skip unmatched targets. Enrichment also
+skips a suggestion when an edge already connects the same two people in
+either direction, regardless of relationship type.
+
+The person confidence rule above applies to newly created person records.
+For an automatically added edge, missing or zero confidence falls back to
+`0.4`. Automatic edges also default to `KNEW_OF` and `BIDIRECTIONAL` when
+the corresponding suggestion fields are absent.
+
+The handlers write the person, edges, and events in separate store calls.
+A later failure can leave earlier writes in place. Enrichment continues after
+an individual event write fails. Only successful event writes appear in
+`addedEvents`, while `suggestedEvents` can still contain the provider's
+original suggestions.
 
 ### Date Emphasis
 
