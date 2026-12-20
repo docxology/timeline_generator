@@ -38,7 +38,7 @@ Defines the storage contract. All routes import and call methods on a lazy proxy
 | `getPersonById` | `(id) → Promise<Person \| undefined>` | Cypher MATCH by id property |
 | `createPerson` | `(data) → Promise<Person>` | Cypher CREATE with serialized props |
 | `updatePerson` | `(id, data) → Promise<Person \| undefined>` | Cypher SET += partial update |
-| `deletePerson` | `(id) → Promise<boolean>` | Cypher DETACH DELETE |
+| `deletePerson` | `(id) → Promise<boolean>` | Removes the person and incident relationships |
 
 #### Edge Operations
 
@@ -57,6 +57,20 @@ Defines the storage contract. All routes import and call methods on a lazy proxy
 |---|---|---|
 | `getEventsForPerson` | `(personId) → Promise<TemporalEvent[]>` | MATCH via HAS_EVENT relationship |
 | `createEvent` | `(data) → Promise<TemporalEvent>` | CREATE Event node + HAS_EVENT link |
+
+#### Deletion behavior
+
+| Operation | Neo4j | In-memory test store |
+| --- | --- | --- |
+| Delete a person | `DETACH DELETE` removes the person and its incident relationships. This removes the person's `HAS_EVENT` links while retaining the linked `Event` nodes. | Removes the person entry. Incident edge entries and event records remain in their maps. |
+| Delete an edge | Deletes the matching relationship and preserves connected nodes. | Removes the edge entry and preserves its endpoint people and event records. |
+
+The REST API has no event deletion route. The events route for a deleted
+person returns `404` because it first checks for the person.
+[Store tests](../packages/backend/src/__tests__/store.test.ts) check
+person and edge record removal in memory. See the
+[Neo4j DELETE reference](https://neo4j.com/docs/cypher-manual/current/clauses/delete/)
+for relationship detachment.
 
 #### Graph Algorithms
 
