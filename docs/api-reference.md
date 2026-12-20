@@ -11,7 +11,10 @@ The examples show representative fields; see [shared contracts](api/workspace.md
 
 ### `GET /api/health`
 
-Returns server status.
+Returns server status. The [health handler](../packages/backend/src/server.ts)
+sets `version` to the API status value `1.0.0`. The
+[workspace manifest](../package.json) records the separately maintained
+software package version.
 
 **Response:**
 
@@ -28,6 +31,11 @@ Returns server status.
 ---
 
 ## Persons
+
+Treat `Person.id` as an opaque unique string and pass back the stored value
+in path parameters and graph references. The backend generates a UUID for
+new people. Seed records use stable slugs such as `bucky-fuller`.
+See the [identifier convention](data-model.md#person-person).
 
 ### `GET /api/persons`
 
@@ -88,7 +96,11 @@ Update an existing person.
 
 ### `DELETE /api/persons/:id`
 
-Delete a person.
+Delete a person. The Neo4j store removes the person node and its incident
+relationships, including person edges and `HAS_EVENT` links. Event nodes
+remain in Neo4j after their link to that person is removed. The in-memory
+test store removes only the person entry. See
+[deletion behavior by store](backend-guide.md#deletion-behavior).
 
 **Response:** `{ "success": true }` or `404`.
 
@@ -191,7 +203,8 @@ relationship type. Returns the updated `Edge` or `404`.
 
 ### `DELETE /api/edges/:id`
 
-Delete an edge. Returns `{ "success": true }` or `404`.
+Delete an edge while keeping the endpoint people and their events. Returns
+`{ "success": true }` or `404`.
 
 ---
 
@@ -225,7 +238,12 @@ Get the full graph dataset for D3 visualization.
 
 ### `GET /api/timeline`
 
-Get timeline data for rendering lifespan bars.
+Get timeline data for rendering lifespan bars. In this response,
+`edges[].type` carries the relationship's `EdgeType`. In the full graph
+and shortest path responses the corresponding fields are
+`links[].edgeType` and `edges[].edgeType`. An event's `type` still
+contains an `EventType`. See the
+[shared response contracts](../packages/shared/src/types.ts).
 
 **Query Parameters:**
 

@@ -14,6 +14,10 @@ The seed dataset encodes the first-degree intellectual network around **R. Buckm
 
 ## Persons
 
+The IDs below are stable slugs assigned by the dataset. Hydration preserves
+them for lookup and graph references. The backend generates UUIDs for new
+people. Use either stored value as an [opaque person ID](data-model.md#person-person).
+
 | ID | Name | Birth | Death | Domain | Confidence |
 |---|---|---|---|---|---|
 | `bucky-fuller` | R. Buckminster Fuller | 1895 | 1983 | architecture | 0.97 |
