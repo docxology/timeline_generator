@@ -75,7 +75,7 @@ Enrich an existing person with additional Perplexity research data. Reuses the s
 
 ```json
 {
-  "person": { ... },
+  "person": { "canonicalName": "Example Person" },
   "enrichedFields": ["birthDate", "occupations", "tags"],
   "addedEdges": [],
   "addedEvents": [{ "type": "PUBLICATION", "title": "..." }],
@@ -90,7 +90,7 @@ Enrich an existing person with additional Perplexity research data. Reuses the s
 PERPLEXITY_API_KEY=pplx-xxxxxxxxxxxxxxxx
 ```
 
-Without this key, the backend returns a structured fallback message explaining the requirement.
+Without this key, the routes return a structured HTTP response with `person: null` and setup guidance without calling the provider. See the [REST reference](api-reference.md#research-perplexity-ai) for the response fields.
 
 ## Source Files
 
@@ -115,11 +115,11 @@ This structured output is parsed and mapped to the Timeline Generator schema for
 
 ### Existing Node Context
 
-When calling the Perplexity API, the backend injects all existing person canonical names into the system prompt. This ensures that `suggestedEdges[].targetName` values precisely match nodes already in the graph, dramatically improving edge creation accuracy during both add-to-graph and enrichment flows.
+Live requests include the existing graph’s canonical person names in the provider prompt. The backend compares suggested target names with local canonical names and aliases before creating edges. Suggestions without a local match are skipped.
 
 ### Data Normalization
 
-All Perplexity responses pass through `normalizePersonData()` which ensures:
+When research creates a new graph person, `normalizePersonData()` prepares the proposed record:
 
 - `canonicalName` defaults to `'Unknown'`
 - `occupations` handles both `string[]` and `{name, domain}[]` formats
@@ -139,9 +139,7 @@ The `RightPanel` component is wrapped in a `RightPanelErrorBoundary` that catche
 
 When `PERPLEXITY_API_KEY` is not set:
 
-- Research endpoint returns a descriptive error with setup instructions
-- Frontend displays the error in the results panel
-- No crash or breaking behavior
+The research routes return setup instructions in the response body. The browser displays the response message in its results panel.
 
 ## Screenshots
 
