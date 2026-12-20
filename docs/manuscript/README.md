@@ -10,10 +10,11 @@ The [bibliography](references.bib) supplies the final references section.
 
 The [fictional graph](fixtures/fictional-graph.json) defines the people,
 relationships, and event in the [browser capture](figures/fictional-timeline.png).
-The [figure registry](figure_registry.json) binds the capture to its caption
-and alt text. The demonstration used the built frontend and real graph,
+The [figure registry](figure_registry.json) binds the capture to its figure
+label and alt text. The verification section supplies the caption. The demonstration used the built frontend and real graph,
 person, and edge routes with the repository's in-memory test store. The
-fixture is separate from the distributed historical seed data.
+fixture is separate from the distributed historical seed data. See the [fixture guide](fixtures/README.md) and
+[figure guide](figures/README.md) for maintenance.
 
 ## Render and validate
 
