@@ -5,6 +5,9 @@ The default base URL is `http://localhost:3001`. The server accepts a
 See the [API index](api/README.md) for browser and workspace interfaces.
 The examples show representative fields; see [shared contracts](api/workspace.md) for record definitions.
 
+The person, network, and timeline handlers parse their documented filters
+directly. These filters carry no uniform schema-based validation response.
+
 ---
 
 ## Health Check
@@ -46,9 +49,9 @@ List all persons with optional filters.
 | Param | Type | Description |
 |---|---|---|
 | `search` | `string` | Search text passed to the store. Neo4j searches canonical names case-insensitively. |
-| `domain` | `string` | Filter by primary domain |
-| `minYear` | `number` | Birth year minimum |
-| `maxYear` | `number` | Birth year maximum |
+| `domain` | `string` | Primary-domain text passed to the store |
+| `minYear` | integer | Minimum birth year, parsed from the query string with `parseInt` |
+| `maxYear` | integer | Maximum birth year, parsed from the query string with `parseInt` |
 
 **Response:**
 
@@ -153,8 +156,8 @@ Get the ego network around a person.
 
 | Param | Type | Default | Description |
 |---|---|---|---|
-| `depth` | `number` | `1` | BFS traversal depth |
-| `edgeTypes` | `string` | all | Comma-separated edge type filter |
+| `depth` | integer | `1` | Traversal depth, parsed from the query string with `parseInt` |
+| `edgeTypes` | `string` | all | The handler splits the comma-separated list of edge types before passing it to the store |
 
 **Response:**
 
@@ -249,7 +252,7 @@ contains an `EventType`. See the
 
 | Param | Type | Description |
 |---|---|---|
-| `personIds` | `string` | Comma-separated person IDs (optional, defaults to all) |
+| `personIds` | `string` | Optional comma-separated person IDs. The handler splits the values and passes the list to the store. Omitting it requests the full timeline. |
 
 **Response:**
 
@@ -267,8 +270,14 @@ contains an `EventType`. See the
 
 ### `GET /api/paths`
 
-Find the shortest path between two persons. Missing query parameters
-return `400`. If no path is found, the route returns `404`.
+Find the shortest path between two persons.
+
+- A missing `from` or `to` returns HTTP `400` with the JSON error message
+  `Both "from" and "to" query params required`.
+- An unknown endpoint or two disconnected people return HTTP `404` with
+  `{"error":"No path found between these persons"}`.
+- The same known person ID for both parameters returns HTTP `200`, a
+  one-person `path`, an empty `edges` array, and `totalHops: 0`.
 
 **Query Parameters:**
 
