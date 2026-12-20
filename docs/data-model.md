@@ -6,11 +6,14 @@ The Timeline Generator data model treats **people as nodes** and **relationships
 
 ### Person (`Person`)
 
-The fundamental node type. Every person in the graph is a first-class temporal object.
+A person is a node identified by a unique string. The
+[shared schema](../packages/shared/src/schemas.ts) accepts a string ID and
+the create schema omits that field. The backend generates UUIDs for new
+people. [Seed records](seed-data.md#persons) retain their authored slugs.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `id` | `string` | ✅ | Unique identifier (UUID) |
+| `id` | `string` | ✅ | Opaque unique person identifier |
 | `canonicalName` | `string` | ✅ | Primary display name |
 | `alternateNames` | `string[]` | | Nicknames, aliases, pen names |
 | `birthDate` | `string` | | ISO 8601 date or year |
@@ -58,7 +61,10 @@ A typed, dated, weighted relationship between two persons.
 
 ### Temporal Event (`TemporalEvent`)
 
-A dated occurrence in a person's life — births, publications, awards, positions, etc.
+A dated occurrence in a person's life, such as a birth, publication or position.
+Neo4j stores the event as a separate node. See the
+[backend guide](backend-guide.md#deletion-behavior) for event retention
+after a person is deleted.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
