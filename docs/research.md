@@ -115,7 +115,7 @@ This structured output is parsed and mapped to the Timeline Generator schema for
 
 ### Existing Node Context
 
-Live requests include the existing graph’s canonical person names in the provider prompt. The backend compares suggested target names with local canonical names and aliases before creating edges. Suggestions without a local match are skipped.
+Live requests include the existing graph’s canonical person names in the provider prompt. The backend creates edges only for case-insensitive exact matches with local canonical names or aliases. Suggestions without a local match are skipped.
 
 ### Data Normalization
 
@@ -136,10 +136,10 @@ explicit graph update.
 Research adds a person only when `addToGraph` is true and the store search
 returns no match for the proposed canonical name. An existing match is returned
 as a reference to the first result. Both research paths compare each suggested
-target against canonical names and aliases on the person records already
-loaded into the handler. They skip unmatched targets. Enrichment also skips a
-suggestion when an edge already connects the same two people in either
-direction, regardless of relationship type.
+target for case-insensitive exact equality with a canonical name or alias
+on the loaded person records. They skip unmatched targets. Enrichment also
+skips a suggestion when an edge already connects the same two people in
+either direction, regardless of relationship type.
 
 The person confidence rule above applies to newly created person records.
 For an automatically added edge, missing or zero confidence falls back to
@@ -148,7 +148,9 @@ the corresponding suggestion fields are absent.
 
 The handlers write the person, edges, and events in separate store calls.
 A later failure can leave earlier writes in place. Enrichment continues after
-an individual event write fails and returns only the successfully added events.
+an individual event write fails. Only successful event writes appear in
+`addedEvents`, while `suggestedEvents` can still contain the provider's
+original suggestions.
 
 ### Date Emphasis
 
