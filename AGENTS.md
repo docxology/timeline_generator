@@ -57,6 +57,7 @@ pnpm test         # shared, seed-data, and backend tests
 
 ## External Dependencies
 
-- `PERPLEXITY_API_KEY` env var required for live research (graceful fallback if missing)
+- Live research requires `PERPLEXITY_API_KEY`. With no key, see the
+  [research and enrichment HTTP 200 fallback bodies](docs/api-reference.md#research-perplexity-ai).
 
 [Documentation index](docs/README.md) · [Workspace source map](docs/developer/workspace.md)

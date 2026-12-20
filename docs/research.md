@@ -123,7 +123,7 @@ When research creates a new graph person, `normalizePersonData()` prepares the p
 
 - `canonicalName` defaults to `'Unknown'`
 - `occupations` handles both `string[]` and `{name, domain}[]` formats
-- `confidence` is clamped to `[0, 1]` (defaults to `0.5`)
+- Numeric `confidence` is clamped to `[0, 1]`. The default for other values is `0.5`
 - `birthDate` / `deathDate` are preserved when present
 - `tags`, `alternateNames`, `affiliations` default to `[]`
 
@@ -143,8 +143,10 @@ either direction, regardless of relationship type.
 
 The person confidence rule above applies to newly created person records.
 For an automatically added edge, missing or zero confidence falls back to
-`0.4`. Automatic edges also default to `KNEW_OF` and `BIDIRECTIONAL` when
-the corresponding suggestion fields are absent.
+`0.4`. The handler passes other nonzero numeric edge confidence values
+through without applying the person clamp. Automatic edges also default to
+`KNEW_OF` and `BIDIRECTIONAL` when the corresponding suggestion fields are
+absent.
 
 The handlers write the person, edges, and events in separate store calls.
 A later failure can leave earlier writes in place. Enrichment continues after
