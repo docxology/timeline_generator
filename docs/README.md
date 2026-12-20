@@ -10,7 +10,7 @@ included Fuller network is a seed dataset for exploration.
 | Install, launch, and explore | [Getting started](getting-started.md) and [interface gallery](gallery.md) |
 | Configure a local instance | [Configuration](configuration.md) and [backend guide](backend-guide.md) |
 | Work with the data | [Data model](data-model.md), [seed dataset](seed-data.md), and [glossary](glossary.md) |
-| Use the API or research features | [API reference](api-reference.md) and [optional research integration](research.md) |
+| Use the API or research features | [API and workspace interfaces](api/README.md) and [optional research integration](research.md) |
 | Develop and verify | [Developer guides](developer/README.md), [architecture](architecture.md), [testing](testing.md), and [contributing](contributing.md) |
 | Cite or render the software description | [Manuscript and render guide](manuscript/README.md) |
 | Review planned work | [Roadmap](roadmap.md) |

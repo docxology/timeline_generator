@@ -10,3 +10,5 @@ Use relative links and describe the scope of any observed tests or captures.
 See the [developer guide](developer/AGENTS.md) for package documentation and
 reader evidence, the [history guide](history/AGENTS.md) for dated records, and
 the [manuscript guide](manuscript/AGENTS.md) for the software paper.
+
+Use the [API docs guidance](api/AGENTS.md) when changing an HTTP, workspace or browser interface.
