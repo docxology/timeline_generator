@@ -348,9 +348,9 @@ Research a person using Perplexity Sonar API. Returns structured biographical da
 - If the store search finds a match, the response reports `addedToGraph: false`
   and the first search result as `existingPersonId`.
 
-Live research requires `PERPLEXITY_API_KEY`. A missing key returns a normal HTTP
-response with `person: null`, `error`, `query` and `summary`, with no provider
-call. A blank query returns `400`. When a decoded provider response contains
+Live research requires `PERPLEXITY_API_KEY`. The missing-key fallback
+returns HTTP `200` with `person: null`, `error`, `query` and `summary`
+without a provider call. A blank query returns `400`. When a decoded provider response contains
 message text that cannot be parsed as JSON, the route returns that text as
 the summary with `person: null` and `parseError: true`. Provider request
 failures and failures decoding the outer response body return `500`.
@@ -359,9 +359,11 @@ the provider prompt. See [Research](research.md) for setup and data handling.
 
 ### `POST /api/research/enrich/:id`
 
-Enrich an existing person with additional Perplexity research. The route
-returns `404` if the person does not exist. The missing-key fallback includes
-`enrichedPersonId` for an existing person.
+Enrich an existing person with additional Perplexity research. Pass the
+person ID in the path. The route reads no request body and returns `404`
+if the person does not exist. For an existing person the missing-key
+fallback returns HTTP `200` with the same fields as the research fallback,
+plus `enrichedPersonId`.
 
 **Response:**
 
