@@ -1,8 +1,9 @@
 # API Reference
 
-Base URL: `http://localhost:3001`
-
-All endpoints return JSON. Request bodies must be `Content-Type: application/json`.
+The default base URL is `http://localhost:3001`. The server accepts a
+`PORT` override. Requests with a JSON body use `Content-Type: application/json`.
+See the [API index](api/README.md) for browser and workspace interfaces.
+The examples show representative fields; see [shared contracts](api/workspace.md) for record definitions.
 
 ---
 
@@ -36,7 +37,7 @@ List all persons with optional filters.
 
 | Param | Type | Description |
 |---|---|---|
-| `search` | `string` | Full-text search across names, tags |
+| `search` | `string` | Search text passed to the store. Neo4j searches canonical names case-insensitively. |
 | `domain` | `string` | Filter by primary domain |
 | `minYear` | `number` | Birth year minimum |
 | `maxYear` | `number` | Birth year maximum |
@@ -53,11 +54,11 @@ List all persons with optional filters.
       "deathDate": "1983-07-01",
       "primaryDomain": "architecture",
       "confidence": 0.97,
-      "occupations": [...],
-      "affiliations": [...]
+      "occupations": [],
+      "affiliations": []
     }
   ],
-  "total": 20
+  "total": 1
 }
 ```
 
@@ -71,7 +72,9 @@ Get a single person by ID.
 
 Create a new person.
 
-**Request Body:** `CreatePerson` (Person without `id`)
+**Request Body:** Person fields without `id`. The shared input shape is
+[`CreatePersonSchema`](../packages/shared/src/schemas.ts); the route delegates
+to the store. The store assigns an ID.
 
 **Response:** `201` with created `Person`.
 
@@ -79,7 +82,7 @@ Create a new person.
 
 Update an existing person.
 
-**Request Body:** Partial `Person` fields.
+**Request Body:** Partial person fields. Use the path parameter for identity.
 
 **Response:** Updated `Person` or `404`.
 
@@ -95,7 +98,8 @@ Delete a person.
 
 ### `GET /api/persons/:id/events`
 
-List temporal events for a person, sorted chronologically.
+List temporal events for a person, sorted chronologically. A missing
+person returns `404`.
 
 **Response:**
 
@@ -111,7 +115,7 @@ List temporal events for a person, sorted chronologically.
       "datePrecision": "day"
     }
   ],
-  "total": 17
+  "total": 1
 }
 ```
 
@@ -119,9 +123,11 @@ List temporal events for a person, sorted chronologically.
 
 Add an event to a person.
 
-**Request Body:** `CreateEvent` (Event without `id`, `personId` set from URL).
+**Request Body:** Event fields without the generated `id`. The route takes
+`personId` from the path.
 
-**Response:** `201` with created `TemporalEvent`.
+**Response:** `201` with the created `TemporalEvent`, or `404` when the
+person does not exist.
 
 ---
 
@@ -142,9 +148,9 @@ Get the ego network around a person.
 
 ```json
 {
-  "center": { "id": "bucky-fuller", ... },
-  "neighbors": [ { "id": "shoji-sadao", ... }, ... ],
-  "edges": [ { "id": "edge-1", "sourceId": "bucky-fuller", ... }, ... ]
+  "center": { "id": "bucky-fuller", "canonicalName": "R. Buckminster Fuller" },
+  "neighbors": [],
+  "edges": []
 }
 ```
 
@@ -160,28 +166,32 @@ List all edges.
 
 ```json
 {
-  "data": [...],
-  "total": 42
+  "data": [],
+  "total": 0
 }
 ```
 
 ### `GET /api/edges/:id`
 
-Get a single edge by ID.
+Get a single edge by ID. Returns the `Edge` or `404`.
 
 ### `POST /api/edges`
 
 Create a new edge.
 
-**Request Body:** `CreateEdge` (Edge without `id`).
+**Request Body:** Edge fields without `id`, including existing source and
+target person IDs. The shared input shape is
+[`CreateEdgeSchema`](../packages/shared/src/schemas.ts). Returns `201` with
+the created `Edge`.
 
 ### `PATCH /api/edges/:id`
 
-Update an existing edge.
+Update an existing edge. The Neo4j store keeps its identity, endpoints and
+relationship type. Returns the updated `Edge` or `404`.
 
 ### `DELETE /api/edges/:id`
 
-Delete an edge.
+Delete an edge. Returns `{ "success": true }` or `404`.
 
 ---
 
@@ -199,8 +209,7 @@ Get the full graph dataset for D3 visualization.
     {
       "id": "bucky-fuller",
       "canonicalName": "R. Buckminster Fuller",
-      "degree": 15,
-      ...
+      "degree": 1
     }
   ],
   "links": [
@@ -208,8 +217,7 @@ Get the full graph dataset for D3 visualization.
       "id": "edge-bucky-shoji",
       "sourceId": "bucky-fuller",
       "targetId": "shoji-sadao",
-      "edgeType": "COLLABORATED_WITH",
-      ...
+      "edgeType": "COLLABORATED_WITH"
     }
   ]
 }
@@ -230,7 +238,7 @@ Get timeline data for rendering lifespan bars.
 ```json
 {
   "persons": [
-    { "id": "bucky-fuller", "name": "R. Buckminster Fuller", "birthYear": 1895, "deathYear": 1983, "domain": "architecture", "events": [...] }
+    { "id": "bucky-fuller", "name": "R. Buckminster Fuller", "birthYear": 1895, "deathYear": 1983, "domain": "architecture", "events": [] }
   ],
   "edges": [
     { "id": "...", "sourceId": "...", "targetId": "...", "type": "COLLABORATED_WITH", "startYear": 1954, "endYear": 1983, "confidence": 0.95 }
@@ -241,7 +249,8 @@ Get timeline data for rendering lifespan bars.
 
 ### `GET /api/paths`
 
-Find the shortest path between two persons.
+Find the shortest path between two persons. Missing query parameters
+return `400`. If no path is found, the route returns `404`.
 
 **Query Parameters:**
 
@@ -254,8 +263,8 @@ Find the shortest path between two persons.
 
 ```json
 {
-  "path": [ { "id": "bucky-fuller", ... }, { "id": "john-cage", ... } ],
-  "edges": [ { "id": "...", "edgeType": "CONTEMPORANEOUS_AT", ... } ],
+  "path": [ { "id": "bucky-fuller" }, { "id": "john-cage" } ],
+  "edges": [ { "id": "edge-example", "edgeType": "CONTEMPORANEOUS_AT" } ],
   "totalHops": 1
 }
 ```
@@ -280,7 +289,7 @@ Research a person using Perplexity Sonar API. Returns structured biographical da
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `query` | `string` | ✅ | Person name or search query |
-| `addToGraph` | `boolean` | ❌ | If `true`, auto-creates person + edges + events in the graph |
+| `addToGraph` | `boolean` | No | If `true`, may create a person, edges to matched people and suggested events |
 
 **Response:**
 
@@ -314,21 +323,33 @@ Research a person using Perplexity Sonar API. Returns structured biographical da
 
 **When `addToGraph: true`:**
 
-- If person doesn't exist in graph, creates person + matched edges + events
-- Response includes `addedToGraph: true` and `addedEdges: [...]`
-- If person already exists, returns `existingPersonId`
+- If the store search for the returned canonical name finds no match, the
+  route creates a person and reports `addedToGraph: true`. It processes
+  suggested edges and events when supplied. `addedEdges` appears when edge
+  suggestions were supplied.
+- If the store search finds a match, the response reports `addedToGraph: false`
+  and the first search result as `existingPersonId`.
 
-**Requires:** `PERPLEXITY_API_KEY` environment variable. Without it, returns an error message.
+Live research requires `PERPLEXITY_API_KEY`. A missing key returns a normal HTTP
+response with `person: null`, `error`, `query` and `summary`, with no provider
+call. A blank query returns `400`. When a decoded provider response contains
+message text that cannot be parsed as JSON, the route returns that text as
+the summary with `person: null` and `parseError: true`. Provider request
+failures and failures decoding the outer response body return `500`.
+For live requests, the graph's current canonical person names are included in
+the provider prompt. See [Research](research.md) for setup and data handling.
 
 ### `POST /api/research/enrich/:id`
 
-Enrich an existing person with additional Perplexity research.
+Enrich an existing person with additional Perplexity research. The route
+returns `404` if the person does not exist. The missing-key fallback includes
+`enrichedPersonId` for an existing person.
 
 **Response:**
 
 ```json
 {
-  "person": { ... },
+  "person": { "canonicalName": "Example Person" },
   "enrichedFields": ["birthDate", "occupations", "tags"],
   "addedEdges": [
     {
@@ -346,13 +367,17 @@ Enrich an existing person with additional Perplexity research.
 }
 ```
 
-**Edge matching:** The backend injects all existing person canonical names into the Perplexity prompt, so suggested edges target exact matches. Edges are deduplicated — existing relationships are never recreated.
+The route matches suggested targets against existing canonical names
+and aliases, case-insensitively. Enrichment skips an edge when the two people
+already share an edge in either direction. The added-edge and added-event
+lists appear when the provider supplies the corresponding suggestions.
 
 ---
 
 ## Error Responses
 
-All errors follow this format:
+Errors returned explicitly by the routes use this format. Framework or
+storage errors may use a different response shape.
 
 ```json
 {
