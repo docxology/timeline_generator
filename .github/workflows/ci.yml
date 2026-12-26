@@ -23,3 +23,5 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Run test suite
         run: pnpm test
+      - name: Build all workspace packages
+        run: pnpm build
