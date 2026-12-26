@@ -6,8 +6,17 @@ people, dated events, and typed relationships in a linked graph and timeline.
 - [Documentation](docs/README.md)
 - [Local setup](docs/getting-started.md)
 - [Software manuscript](docs/manuscript/README.md)
+- [Verification commands](docs/verification.md)
 
-[MIT License](LICENSE)
+[MIT License](LICENSE) · [Citation metadata](CITATION.cff) ·
+[Changelog](CHANGELOG.md)
+
+## Citation and license
+
+Released under the [MIT License](LICENSE). See [CITATION.cff](CITATION.cff)
+for software citation metadata (version `0.1.0`) and [CHANGELOG.md](CHANGELOG.md)
+for release history. Every surface is indexed in
+[docs/documentation-index.md](docs/documentation-index.md).
 
 ## Install and run
 

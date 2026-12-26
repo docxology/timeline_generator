@@ -20,6 +20,14 @@ metadata:
   license: "MIT"
   language: "en"
 
+files:
+  - 00_abstract.md
+  - 01_introduction.md
+  - 02_design.md
+  - 03_verification.md
+  - 04_scope.md
+  - 99_references.md
+
 render:
   formats:
     pdf: true
