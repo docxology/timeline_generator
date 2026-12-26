@@ -9,3 +9,4 @@ authors:
 repository-code: "https://github.com/docxology/timeline_generator"
 abstract: "Browser-based temporal knowledge graph for biographical networks: React and D3 force-directed views over a Fastify + Neo4j backend, weighted relationship types with confidence scores, timeline date brushing, Perplexity-powered figure research, and a REST API, with a test suite."
 license: MIT
+version: "0.1.0"

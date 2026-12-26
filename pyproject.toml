@@ -1,0 +1,31 @@
+# Python tooling manifest for repository-standard checks.
+#
+# Node/pnpm is the primary stack: package.json (version 0.1.0) and the
+# workspace packages under packages/* (all 0.1.0) are the authoritative
+# application manifests. This pyproject.toml exists for the docxology
+# public-repository standard's Python tooling surface (version consistency,
+# manuscript rendering, and repository-standard pytest checks) and declares
+# the equivalent version. Keep [project].version in sync with package.json,
+# CITATION.cff, CHANGELOG.md, and docs/manuscript/config.yaml paper.version.
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "timeline-generator"
+version = "0.1.0"
+description = "Networked Life Encoding for People, Ideas, and Civilizational Threads (Python repository-standard tooling; primary app manifest is package.json)"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pyyaml>=6"]
+
+[tool.setuptools]
+py-modules = []
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

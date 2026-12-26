@@ -1,0 +1,87 @@
+# Compliance profile for docxology public repositories.
+# Read by scripts/check_compliance.py; keep in sync with docs/repository-standard.md.
+standard: docxology-public-repository-standard
+standard_version: "0.1.0"
+inherits: docxology/template
+
+# Stack mapping: Node/TypeScript/pnpm is the primary application stack.
+# package.json (root and packages/*, all 0.1.0) is the authoritative manifest;
+# pyproject.toml mirrors version 0.1.0 for the standard's Python tooling
+# surface (pytest checks, version check, manuscript render). The application
+# test suite is Vitest via `pnpm test`; tests/test_repository_standard.py is
+# the Python standard-compliance suite.
+packaging:
+  primary_manifest: package.json
+  primary_version: "0.1.0"
+  workspace_manifests:
+    - packages/shared/package.json
+    - packages/seed-data/package.json
+    - packages/backend/package.json
+    - packages/frontend/package.json
+  python_tooling_manifest: pyproject.toml
+  python_tooling_version: "0.1.0"
+  mapping_note: "Both manifests declare 0.1.0 and are kept in sync with CITATION.cff, CHANGELOG.md, and docs/manuscript/config.yaml paper.version."
+
+required_files:
+  - README.md
+  - LICENSE
+  - CITATION.cff
+  - CHANGELOG.md
+  - AGENTS.md
+  - CONTRIBUTING.md
+  - pyproject.toml
+  - docs/README.md
+  - docs/documentation-index.md
+  - docs/repository-standard.md
+  - docs/verification.md
+  - docs/manuscript/README.md
+  - docs/manuscript/config.yaml
+  - docs/manuscript/references.bib
+  - docs/api/README.md
+
+required_directories:
+  - docs
+  - docs/manuscript
+  - docs/api
+  - docs/guides
+  - tests
+  - .github/workflows
+
+recommended_files:
+  - codemeta.json
+  - compliance_profile.yaml
+  - run.sh
+  - docs/releases/v0.1.0.md
+
+tests:
+  minimum_test_files: 1
+  command: "python3 -m pytest -q"
+  application_command: "pnpm test"
+
+manuscript:
+  root: docs/manuscript
+  config: docs/manuscript/config.yaml
+  bibliography: docs/manuscript/references.bib
+  render_manifest: output/manuscript/render_manifest.json
+
+versioning:
+  scheme: semver-or-calver
+  primary_source: package.json
+  sources:
+    - package.json
+    - pyproject.toml
+    - CITATION.cff
+    - CHANGELOG.md
+    - docs/manuscript/config.yaml
+
+api_docs:
+  directory: docs/api
+  generated_index: docs/api/index.md
+  command: "docs/api/index.md indexes the hand-maintained REST, workspace, and frontend references (no code generator)"
+
+severity_levels:
+  - critical
+  - major
+  - medium
+  - minor
+  - ambitious

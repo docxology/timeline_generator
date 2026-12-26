@@ -1,4 +1,4 @@
-# Timeline Generator documentation
+# Documentation — timeline_generator
 
 Timeline Generator combines a React and D3 browser interface with a Fastify
 API and a Neo4j graph store. It represents people as nodes, relationships
@@ -14,5 +14,6 @@ included Fuller network is a seed dataset for exploration.
 | Develop and verify | [Developer guides](developer/README.md), [architecture](architecture.md), [testing](testing.md), and [contributing](contributing.md) |
 | Cite or render the software description | [Manuscript and render guide](manuscript/README.md) |
 | Review planned work | [Roadmap](roadmap.md) |
+| Standard compliance | [Documentation index](documentation-index.md), [repository standard](repository-standard.md), [verification](verification.md), [guides](guides/getting-started.md), [releases](releases/v0.1.0.md) |
 
 [Historical notes](history/README.md).

@@ -8,3 +8,12 @@ dist/
 
 # Generated manuscript renders
 /output/
+
+# Rendered manuscript output
+output/manuscript/
+
+# Python tooling caches
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
