@@ -11,3 +11,9 @@ dist/
 
 # Rendered manuscript output
 output/manuscript/
+
+# Python tooling caches
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
