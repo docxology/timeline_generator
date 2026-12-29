@@ -5,8 +5,21 @@
  * The active store instance is set at server boot by the initialization logic.
  */
 
-import type { Person, Edge, TemporalEvent, TimelineData, PathResult, NetworkResponse } from 'shared';
+import type { Person, Edge, TemporalEvent, TimelineData, PathResult, NetworkResponse, UpdatePersonSchema, UpdateEdgeSchema } from 'shared';
 import { EdgeType } from 'shared';
+import { z } from 'zod';
+
+export type PersonPatch = z.infer<typeof UpdatePersonSchema>;
+export type EdgePatch = z.infer<typeof UpdateEdgeSchema>;
+
+/** Bounds apply to HTTP requests and direct store calls alike. */
+export const NetworkOptionsSchema = z.object({
+    depth: z.number().int().min(1).max(3),
+    edgeTypes: z.array(z.enum(EdgeType)).optional(),
+});
+
+/** Only a missing network center should become an HTTP 404. */
+export class PersonNotFoundError extends Error {}
 
 // ─── IGraphStore Interface ────────────────────────────────────────────
 
@@ -21,8 +34,8 @@ export interface IGraphStore {
     getPersonById(id: string): Promise<Person | undefined>;
     /** Create a new person with an auto-generated UUID. */
     createPerson(data: Omit<Person, 'id'>): Promise<Person>;
-    /** Update an existing person by merging partial data. */
-    updatePerson(id: string, data: Partial<Person>): Promise<Person | undefined>;
+    /** Merge mutable person fields. Null clears an optional property. */
+    updatePerson(id: string, data: PersonPatch): Promise<Person | undefined>;
     /** Delete a person by ID. */
     deletePerson(id: string): Promise<boolean>;
 
@@ -34,8 +47,8 @@ export interface IGraphStore {
     getEdgesForPerson(personId: string, edgeTypes?: EdgeType[]): Promise<Edge[]>;
     /** Create a new edge with an auto-generated UUID. */
     createEdge(data: Omit<Edge, 'id'>): Promise<Edge>;
-    /** Update an existing edge by merging partial data. */
-    updateEdge(id: string, data: Partial<Edge>): Promise<Edge | undefined>;
+    /** Merge mutable edge fields. Null clears an optional property. */
+    updateEdge(id: string, data: EdgePatch): Promise<Edge | undefined>;
     /** Delete an edge by ID. */
     deleteEdge(id: string): Promise<boolean>;
 

@@ -6,6 +6,17 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 
 ## [Unreleased]
 
+### Fixed
+
+- Limit timeline rows and dates to the requested people. Only person-to-person
+  links contribute to graph degrees and edge counts.
+- Delete a person's exclusively owned events with the person and reassign
+  shared events when their primary owner is deleted.
+- Validate network filters and use parameterized queries for up to three hops.
+- Keep person IDs immutable and allow PATCH to clear optional person and edge
+  properties with JSON `null`. Return nested person fields and edge tags as
+  structured values so clients can reuse them in updates.
+
 ## [0.1.0] - 2026-12-26
 
 ### Added

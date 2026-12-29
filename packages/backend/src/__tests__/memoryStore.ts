@@ -6,10 +6,28 @@
  */
 
 import type { Person, Edge, TemporalEvent, TimelineData, PathResult, NetworkResponse } from 'shared';
-import { EdgeType } from 'shared';
+import { EdgeType, UpdatePersonSchema, UpdateEdgeSchema } from 'shared';
 import { v4 as uuid } from 'uuid';
 import { seedPersons, seedEdges, seedEvents } from 'seed-data';
-import { getTimelineTimeRange, type IGraphStore } from '../store.js';
+import {
+    getTimelineTimeRange, NetworkOptionsSchema, PersonNotFoundError,
+    type IGraphStore, type PersonPatch, type EdgePatch,
+} from '../store.js';
+
+/**
+ * Apply the same property removal rules as Neo4j SET +=.
+ * @param current - Unmodified record.
+ * @param changes - Validated mutable fields.
+ * @returns A new record without the cleared fields.
+ */
+function applyPatch<T extends object>(current: T, changes: object): T {
+    const updated = { ...current };
+    for (const [key, value] of Object.entries(changes)) {
+        if (value === null) Reflect.deleteProperty(updated, key);
+        else if (value !== undefined) Reflect.set(updated, key, value);
+    }
+    return updated;
+}
 
 /**
  * In-memory graph store for fast, isolated unit testing.
@@ -52,19 +70,24 @@ export class MemoryStore implements IGraphStore {
         return person;
     }
 
-    async updatePerson(id: string, data: Partial<Person>): Promise<Person | undefined> {
+    async updatePerson(id: string, data: PersonPatch): Promise<Person | undefined> {
         const existing = this.persons.get(id);
         if (!existing) return undefined;
-        const updated = { ...existing, ...data, id };
+        const updated = applyPatch(existing, UpdatePersonSchema.parse(data));
         this.persons.set(id, updated);
         console.log(`[Store] Updated person: ${updated.canonicalName} (${id})`);
         return updated;
     }
 
     async deletePerson(id: string): Promise<boolean> {
-        const result = this.persons.delete(id);
-        if (result) console.log(`[Store] Deleted person: ${id}`);
-        return result;
+        if (!this.persons.delete(id)) return false;
+        for (const [key, edge] of this.edges) {
+            if (edge.sourceId === id || edge.targetId === id) this.edges.delete(key);
+        }
+        for (const [key, event] of this.events) {
+            if (event.personId === id) this.events.delete(key);
+        }
+        return true;
     }
 
     async getAllEdges(): Promise<Edge[]> { return Array.from(this.edges.values()); }
@@ -86,10 +109,10 @@ export class MemoryStore implements IGraphStore {
         return edge;
     }
 
-    async updateEdge(id: string, data: Partial<Edge>): Promise<Edge | undefined> {
+    async updateEdge(id: string, data: EdgePatch): Promise<Edge | undefined> {
         const existing = this.edges.get(id);
         if (!existing) return undefined;
-        const updated = { ...existing, ...data, id };
+        const updated = applyPatch(existing, UpdateEdgeSchema.parse(data));
         this.edges.set(id, updated);
         return updated;
     }
@@ -110,8 +133,9 @@ export class MemoryStore implements IGraphStore {
     }
 
     async getEgoNetwork(personId: string, depth: number = 1, edgeTypes?: EdgeType[]): Promise<NetworkResponse> {
+        NetworkOptionsSchema.parse({ depth, edgeTypes });
         const center = this.persons.get(personId);
-        if (!center) throw new Error(`Person not found: ${personId}`);
+        if (!center) throw new PersonNotFoundError(`Person not found: ${personId}`);
         const visited = new Set<string>([personId]);
         const resultEdges: Edge[] = [];
         let frontier = [personId];
@@ -177,6 +201,7 @@ export class MemoryStore implements IGraphStore {
 
     async getDegreesMap(): Promise<Map<string, number>> {
         const degrees = new Map<string, number>();
+        for (const id of this.persons.keys()) degrees.set(id, 0);
         for (const edge of this.edges.values()) {
             degrees.set(edge.sourceId, (degrees.get(edge.sourceId) || 0) + 1);
             degrees.set(edge.targetId, (degrees.get(edge.targetId) || 0) + 1);

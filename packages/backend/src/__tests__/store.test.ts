@@ -380,10 +380,23 @@ describe('Degree Computation', () => {
         }
     });
 
-    it('all degrees are positive', async () => {
-        const degrees = await store.getDegreesMap();
-        for (const degree of degrees.values()) {
-            expect(degree).toBeGreaterThan(0);
+    it('counts incident links for every person, including isolates', async () => {
+        const graph = new MemoryStore();
+        const isolated = await graph.createPerson({
+            canonicalName: 'Isolated person',
+            occupations: [],
+            confidence: 1,
+        } as Omit<Person, 'id'>);
+        const people = await graph.getAllPersons();
+        const edges = await graph.getAllEdges();
+        const degrees = await graph.getDegreesMap();
+
+        expect(degrees.size).toBe(people.length);
+        expect(degrees.get(isolated.id)).toBe(0);
+        for (const person of people) {
+            const outgoing = edges.filter(edge => edge.sourceId === person.id).length;
+            const incoming = edges.filter(edge => edge.targetId === person.id).length;
+            expect(degrees.get(person.id)).toBe(outgoing + incoming);
         }
     });
 });

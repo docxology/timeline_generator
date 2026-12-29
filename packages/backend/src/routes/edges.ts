@@ -5,6 +5,7 @@
  */
 
 import type { FastifyInstance } from 'fastify';
+import { UpdateEdgeSchema } from 'shared';
 import { store } from '../store.js';
 
 /**
@@ -56,13 +57,14 @@ export async function edgeRoutes(app: FastifyInstance): Promise<void> {
     /**
      * PATCH /api/edges/:id
      * Partially update an existing edge.
-     * @body Partial Edge data
-     * @returns Updated Edge | 404 error
+     * @body Mutable Edge fields. Null removes an optional field.
+     * @returns Updated Edge | 400 invalid patch | 404 missing edge
      */
     app.patch('/api/edges/:id', async (request, reply) => {
         const { id } = request.params as { id: string };
-        const data = request.body as any;
-        const updated = await store.updateEdge(id, data);
+        const patch = UpdateEdgeSchema.safeParse(request.body);
+        if (!patch.success) return reply.status(400).send({ error: 'Invalid edge update' });
+        const updated = await store.updateEdge(id, patch.data);
         if (!updated) return reply.status(404).send({ error: 'Edge not found' });
         return updated;
     });

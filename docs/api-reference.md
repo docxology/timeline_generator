@@ -5,8 +5,8 @@ The default base URL is `http://localhost:3001`. The server accepts a
 See the [API index](api/README.md) for browser and workspace interfaces.
 The examples show representative fields; see [shared contracts](api/workspace.md) for record definitions.
 
-The person, network, and timeline handlers parse their documented filters
-directly. These filters carry no uniform schema-based validation response.
+The person list and timeline handlers parse their documented filters directly.
+The network handler checks depth and relationship types before querying the graph.
 
 ---
 
@@ -93,16 +93,22 @@ to the store. The store assigns an ID.
 
 Update an existing person.
 
-**Request Body:** Partial person fields. Use the path parameter for identity.
+**Request Body:** Supply only mutable person fields. Use the path parameter
+for identity. Omit a field to keep it or send `null` to remove an optional
+field, for example `{"deathDate": null}`. The route rejects `id`, unknown
+fields, and invalid values, including `null` for `canonicalName`,
+`occupations` or `confidence`. To reuse a GET response, omit `id` and
+keep nested fields such as `birthPlace` and `nationalities` as objects
+and arrays.
 
-**Response:** Updated `Person` or `404`.
+**Response:** Updated `Person`, `400` for an invalid update or `404` for a missing person.
 
 ### `DELETE /api/persons/:id`
 
-Delete a person. The Neo4j store removes the person node and its incident
-relationships, including person edges and `HAS_EVENT` links. Event nodes
-remain in Neo4j after their link to that person is removed. The in-memory
-test store removes only the person entry. See
+Delete a person, their incident relationships and any events owned solely
+by that person. Neo4j keeps events linked to another person. If the deleted
+person was the event's primary owner, `personId` becomes the lexicographically
+smallest remaining owner ID. See
 [deletion behavior by store](backend-guide.md#deletion-behavior).
 
 **Response:** `{ "success": true }` or `404`.
@@ -156,8 +162,11 @@ Get the ego network around a person.
 
 | Param | Type | Default | Description |
 |---|---|---|---|
-| `depth` | integer | `1` | Traversal depth, parsed from the query string with `parseInt` |
-| `edgeTypes` | `string` | all | The handler splits the comma-separated list of edge types before passing it to the store |
+| `depth` | integer | `1` | Traversal depth from 1 through 3 hops, in decimal digits |
+| `edgeTypes` | `string` | all | Comma-separated [EdgeType](../packages/shared/src/constants.ts) values such as `CITED,MENTORED` |
+
+Supply each filter at most once. Empty filters, invalid depths, empty list
+entries and unknown types return `400`. A missing center person returns `404`.
 
 **Response:**
 
@@ -201,8 +210,11 @@ the created `Edge`.
 
 ### `PATCH /api/edges/:id`
 
-Update an existing edge. The Neo4j store keeps its identity, endpoints and
-relationship type. Returns the updated `Edge` or `404`.
+Update an existing edge. The store ignores changes to its identity, endpoints
+and relationship type. Send `null` to clear an optional field such as
+`description` or `evidence`. Omitted fields keep their values. Invalid mutable
+fields, including `null` for `direction` or `confidence`, return `400`.
+Returns the updated `Edge` or `404` for a missing edge.
 
 ### `DELETE /api/edges/:id`
 
@@ -215,7 +227,8 @@ Delete an edge while keeping the endpoint people and their events. Returns
 
 ### `GET /api/graph/full`
 
-Get the full graph dataset for D3 visualization.
+Get the full graph dataset for D3 visualization. Degree counts only links
+between people. A person with only timeline events has degree zero.
 
 **Response:**
 
@@ -252,7 +265,7 @@ contains an `EventType`. See the
 
 | Param | Type | Description |
 |---|---|---|
-| `personIds` | `string` | Optional comma-separated person IDs. The handler splits the values and passes the list to the store. Omitting it requests the full timeline. |
+| `personIds` | `string` | Comma-separated person IDs. Only selected people, including those without events, contribute to the timeline and date range. Edges require both endpoints in the selection. Omitting it requests the full timeline. |
 
 **Response:**
 
@@ -416,6 +429,6 @@ storage errors may use a different response shape.
 
 | Status | Meaning |
 |---|---|
-| `400` | Bad request (missing params) |
+| `400` | Bad request, including invalid filters or updates |
 | `404` | Resource not found |
 | `500` | Internal server error |
