@@ -2,7 +2,7 @@
 
 All notable changes to `timeline_generator` are documented here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
-[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+[Calendar Versioning](https://calver.org/).
 
 ## [Unreleased]
 
@@ -16,6 +16,12 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 - Keep person IDs immutable and allow PATCH to clear optional person and edge
   properties with JSON `null`. Return nested person fields and edge tags as
   structured values so clients can reuse them in updates.
+
+## [2026.12.29] (planned)
+
+### Changed
+
+- Use calendar versions for development. Keep existing release identifiers.
 
 ## [0.1.0] - 2026-12-26
 

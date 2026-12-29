@@ -14,7 +14,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "timeline-generator"
-version = "0.1.0"
+version = "2026.12.29"
 description = "Networked Life Encoding for People, Ideas, and Civilizational Threads (Python repository-standard tooling; primary app manifest is package.json)"
 requires-python = ">=3.11"
 license = { text = "MIT" }
