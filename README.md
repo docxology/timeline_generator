@@ -14,7 +14,7 @@ people, dated events, and typed relationships in a linked graph and timeline.
 ## Citation and license
 
 Released under the [MIT License](LICENSE). See [CITATION.cff](CITATION.cff)
-for software citation metadata (version `0.1.0`) and [CHANGELOG.md](CHANGELOG.md)
+for software citation metadata (development version `2026.12.29`) and [CHANGELOG.md](CHANGELOG.md)
 for release history. Every surface is indexed in
 [docs/documentation-index.md](docs/documentation-index.md).
 

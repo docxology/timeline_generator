@@ -4,7 +4,7 @@ Manuscript sources live in `docs/manuscript/`:
 
 - `config.yaml` — paper metadata (`paper.title`,
   `Timeline Generator: A Browser-Based Temporal Knowledge Graph`,
-  `paper.version` `0.1.0`, authors, publication) and ordered `files`
+  `paper.version` `2026.12.29`, authors, publication) and ordered `files`
 - `references.bib` — bibliography
 - ordered sections: `00_abstract.md`, `01_introduction.md`, `02_design.md`,
   `03_verification.md`, `04_scope.md`, `99_references.md`

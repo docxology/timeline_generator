@@ -60,7 +60,7 @@ def test_manuscript_sections_exist_and_are_placeholder_free() -> None:
         assert path.is_file() and path.stat().st_size > 0, f"missing or empty section: {name}"
         text = path.read_text(encoding="utf-8")
         assert not PLACEHOLDER.search(text), f"unresolved placeholder in {name}"
-    assert config["paper"]["version"] == "0.1.0"
+    assert config["paper"]["version"] == "2026.12.29"
     assert config["paper"]["title"].strip()
     assert config["authors"]
     bib = (base / "references.bib").read_text(encoding="utf-8")
@@ -75,9 +75,9 @@ def test_versions_align_across_node_and_python_surfaces() -> None:
     config = _config()
 
     version = package["version"]
-    assert version == "0.1.0"
+    assert version == "2026.12.29"
     assert pyproject["project"]["version"] == version
-    assert re.search(r'^version:\s*["\']?0\.1\.0["\']?\s*$', citation, re.MULTILINE)
+    assert re.search(r'^version:\s*["\']?2026\.12\.29["\']?\s*$', citation, re.MULTILINE)
     assert config["paper"]["version"] == version
     headings = [
         m.group(1).strip()

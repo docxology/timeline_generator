@@ -24,7 +24,7 @@ tracked files (no mocks):
 - manuscript sections listed in `docs/manuscript/config.yaml` exist, stay
   inside `docs/manuscript/`, are non-empty, and have no unresolved
   `{{token}}`/`<<TOKEN>>` placeholders; `references.bib` is non-empty;
-- version `0.1.0` matches across `package.json`, workspace package manifests,
+- version `2026.12.29` matches across `package.json`, workspace package manifests,
   `pyproject.toml`, `CITATION.cff`, `CHANGELOG.md`, and manuscript config;
 - CI invokes Node tests, Python tests, version checks, and manuscript checks
   and pins every action by commit SHA;

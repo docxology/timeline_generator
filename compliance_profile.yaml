@@ -5,22 +5,22 @@ standard_version: "0.1.0"
 inherits: docxology/template
 
 # Stack mapping: Node/TypeScript/pnpm is the primary application stack.
-# package.json (root and packages/*, all 0.1.0) is the authoritative manifest;
-# pyproject.toml mirrors version 0.1.0 for the standard's Python tooling
+# package.json (root and packages/*, all 2026.12.29) is the authoritative manifest;
+# pyproject.toml mirrors version 2026.12.29 for the standard's Python tooling
 # surface (pytest checks, version check, manuscript render). The application
 # test suite is Vitest via `pnpm test`; tests/test_repository_standard.py is
 # the Python standard-compliance suite.
 packaging:
   primary_manifest: package.json
-  primary_version: "0.1.0"
+  primary_version: "2026.12.29"
   workspace_manifests:
     - packages/shared/package.json
     - packages/seed-data/package.json
     - packages/backend/package.json
     - packages/frontend/package.json
   python_tooling_manifest: pyproject.toml
-  python_tooling_version: "0.1.0"
-  mapping_note: "Both manifests declare 0.1.0 and are kept in sync with CITATION.cff, CHANGELOG.md, and docs/manuscript/config.yaml paper.version."
+  python_tooling_version: "2026.12.29"
+  mapping_note: "Both manifests declare 2026.12.29 and are kept in sync with CITATION.cff, CHANGELOG.md, and docs/manuscript/config.yaml paper.version."
 
 required_files:
   - README.md

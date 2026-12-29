@@ -1,7 +1,7 @@
 paper:
   title: "Timeline Generator: A Browser-Based Temporal Knowledge Graph"
   subtitle: "Software design and local verification"
-  version: "0.1.0"
+  version: "2026.12.29"
 
 authors:
   - name: "Daniel Ari Friedman"
