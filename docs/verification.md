@@ -14,10 +14,11 @@ pnpm build     # shared -> seed-data -> backend -> frontend
 ```
 
 `pnpm test` runs the Vitest suites under `packages/shared`,
-`packages/seed-data`, and `packages/backend` (204 tests: 72 shared, 28
-seed-data, 104 backend); the frontend package has no test script (see [testing.md](testing.md) and [AGENTS.md](../AGENTS.md)). The
-in-memory backend tests cover routes and store behavior without Docker or
-Neo4j; the full Neo4j-backed app uses `docker compose up -d --wait neo4j && pnpm dev`.
+`packages/seed-data`, and `packages/backend`. See the [default test inventory](testing.md#source-test-inventory)
+and [optional persistent graph checks](testing.md#persistent-graph-checks).
+The default route and store tests require no live database. The frontend
+package has no test script. To run the full app, use
+`docker compose up -d --wait neo4j && pnpm dev`.
 
 ## Repository-standard lane (Python 3.11+)
 

@@ -1,8 +1,22 @@
-import { getTimelineTimeRange, type IGraphStore } from './store.js';
+/**
+ * @module neo4jStore
+ * @description Persistent graph operations backed by Neo4j.
+ */
+import {
+    getTimelineTimeRange, NetworkOptionsSchema, PersonNotFoundError,
+    type IGraphStore, type PersonPatch, type EdgePatch,
+} from './store.js';
 import type { Person, Edge, TemporalEvent, TimelineData, PathResult, NetworkResponse } from 'shared';
-import { EdgeType } from 'shared';
+import { EdgeType, UpdateEdgeSchema, UpdatePersonSchema } from 'shared';
 import { getDriver } from './neo4j.js';
 import { v4 as uuid } from 'uuid';
+
+// One hop in either direction. Keep the stored edge orientation in the response.
+const ADJACENT_PEOPLE = `
+    MATCH (s:Person)-[r]-(t:Person)
+    WHERE s.id IN $personIds AND (size($edgeTypes) = 0 OR type(r) IN $edgeTypes)
+    RETURN t AS neighbor, startNode(r).id AS sourceId, endNode(r).id AS targetId, type(r) AS edgeType, r
+`;
 
 /**
  * Neo4j-backed graph store implementing the IGraphStore interface.
@@ -75,14 +89,21 @@ export class Neo4jStore implements IGraphStore {
         }
     }
 
-    async updatePerson(id: string, data: Partial<Person>): Promise<Person | undefined> {
+    /**
+     * @param id - The existing person's immutable ID.
+     * @param data - Mutable properties, with null to clear optional fields.
+     * @returns The updated person or undefined for a missing ID.
+     */
+    async updatePerson(id: string, data: PersonPatch): Promise<Person | undefined> {
+        // Parse again to strip identity fields from direct store calls.
+        const props = this.serializeObject(UpdatePersonSchema.parse(data), 'patch');
         const session = getDriver().session();
         try {
             const result = await session.executeWrite(tx => tx.run(
                 `MATCH (p:Person {id: $id})
                  SET p += $data
                  RETURN p`,
-                { id, data: this.serializeObject(data) }
+                { id, data: props }
             ));
             if (result.records.length === 0) return undefined;
             return this.mapNodeToPerson(result.records[0].get('p'));
@@ -91,11 +112,25 @@ export class Neo4jStore implements IGraphStore {
         }
     }
 
+    /**
+     * Keep a shared event's primary owner if they survive. Otherwise the
+     * smallest remaining person ID becomes its new primary owner.
+     * @param id - Person whose links and exclusively owned events to remove.
+     * @returns Whether the person existed.
+     */
     async deletePerson(id: string): Promise<boolean> {
         const session = getDriver().session();
         try {
             const result = await session.executeWrite(tx => tx.run(
                 `MATCH (p:Person {id: $id})
+                 OPTIONAL MATCH (p)-[:HAS_EVENT]->(e:Event)
+                 OPTIONAL MATCH (other:Person)-[:HAS_EVENT]->(e)
+                 WHERE other <> p
+                 WITH p, e, count(other) AS owners, min(other.id) AS successor
+                 FOREACH (shared IN CASE WHEN owners > 0 AND e.personId = p.id THEN [e] ELSE [] END |
+                     SET shared.personId = successor)
+                 WITH p, collect(CASE WHEN owners = 0 THEN e END) AS ownedEvents
+                 FOREACH (event IN ownedEvents | DETACH DELETE event)
                  DETACH DELETE p
                  RETURN count(p) as count`,
                 { id }
@@ -132,17 +167,17 @@ export class Neo4jStore implements IGraphStore {
         }
     }
 
+    /**
+     * @param personId - One endpoint of each returned relationship.
+     * @param edgeTypes - Optional relationship type filter.
+     * @returns Unique incident person edges in their stored orientation.
+     */
     async getEdgesForPerson(personId: string, edgeTypes?: EdgeType[]): Promise<Edge[]> {
         const session = getDriver().session();
         try {
-            let query = `MATCH (s:Person)-[r]-(t:Person) WHERE s.id = $personId`;
-            if (edgeTypes && edgeTypes.length > 0) {
-                const typesStr = edgeTypes.map(t => "`" + t + "`").join('|');
-                query = `MATCH (s:Person)-[r:${typesStr}]-(t:Person) WHERE s.id = $personId`;
-            }
-            query += ` RETURN startNode(r).id as sourceId, endNode(r).id as targetId, type(r) as edgeType, r`;
-
-            const result = await session.executeRead(tx => tx.run(query, { personId }));
+            const result = await session.executeRead(tx => tx.run(ADJACENT_PEOPLE, {
+                personIds: [personId], edgeTypes: edgeTypes ?? [],
+            }));
 
             // Deduplicate undirected returns since MATCH -[r]- matches both ways
             const uniqueEdges = new Map<string, Edge>();
@@ -184,15 +219,15 @@ export class Neo4jStore implements IGraphStore {
         }
     }
 
-    async updateEdge(id: string, data: Partial<Edge>): Promise<Edge | undefined> {
+    /**
+     * @param id - Existing relationship ID.
+     * @param data - Mutable properties, with null to clear optional fields.
+     * @returns The updated edge or undefined for a missing ID.
+     */
+    async updateEdge(id: string, data: EdgePatch): Promise<Edge | undefined> {
+        const props = this.serializeObject(UpdateEdgeSchema.parse(data), 'patch');
         const session = getDriver().session();
         try {
-            const props = this.serializeObject(data);
-            delete (props as any).sourceId;
-            delete (props as any).targetId;
-            delete (props as any).edgeType;
-            delete (props as any).id;
-
             const result = await session.executeWrite(tx => tx.run(
                 `MATCH (s:Person)-[r]->(t:Person) WHERE r.id = $id
                  SET r += $props
@@ -252,87 +287,41 @@ export class Neo4jStore implements IGraphStore {
         }
     }
 
+    /**
+     * Traverse a breadth-first frontier in one read transaction.
+     * @param personId - Center person.
+     * @param depth - Maximum hops, from one through three.
+     * @param edgeTypes - Allowed relationship types, or all when omitted.
+     * @returns The center, unique neighbors and connecting person edges.
+     */
     async getEgoNetwork(personId: string, depth: number = 1, edgeTypes?: EdgeType[]): Promise<NetworkResponse> {
-        // Implement sub-graph extraction natively using Neo4j apoc or expanding paths
+        const options = NetworkOptionsSchema.parse({ depth, edgeTypes });
         const session = getDriver().session();
         try {
-            // First verify center exists
-            const centerCheck = await session.executeRead(tx => tx.run(
-                `MATCH (p:Person {id: $personId}) RETURN p`, { personId }
-            ));
-            if (centerCheck.records.length === 0) throw new Error(`Person not found: ${personId}`);
-            const center = this.mapNodeToPerson(centerCheck.records[0].get('p'));
+            return await session.executeRead(async tx => {
+                const result = await tx.run('MATCH (p:Person {id: $personId}) RETURN p', { personId });
+                if (!result.records.length) throw new PersonNotFoundError(`Person not found: ${personId}`);
+                const center = this.mapNodeToPerson(result.records[0].get('p'));
+                const neighbors = new Map<string, Person>();
+                const edges = new Map<string, Edge>();
+                let frontier = [personId];
 
-            let typesStr = '';
-            if (edgeTypes && edgeTypes.length > 0) {
-                typesStr = ':' + edgeTypes.join('|');
-            }
-
-            // Subgraph extraction matching paths up to distance depth
-            // We use apoc.path.subgraphAll to get nodes and rels easily if APOC is present,
-            // or we use variable length paths
-            const query = `
-                MATCH path = (center:Person {id: $personId})-[r${typesStr}*0..${depth}]-(neighbor:Person)
-                UNWIND nodes(path) AS n
-                UNWIND relationships(path) AS rel
-                RETURN collect(DISTINCT n) AS nodes, collect(DISTINCT rel) AS edges
-            `;
-            const result = await session.executeRead(tx => tx.run(query, { personId }));
-
-            if (result.records.length === 0) {
-                return { center, neighbors: [], edges: [] };
-            }
-
-            const nodes = result.records[0].get('nodes').map((n: any) => this.mapNodeToPerson(n));
-
-            const relMap = new Map();
-            result.records[0].get('edges').forEach((rel: any) => {
-                // To properly map edges we need sourceId and targetId
-                // The relationship returned from path doesn't explicitly guarantee start/end node ID easily without properties
-                // but Neo4j JS driver relationships have .start and .end matching node identities
-                // It's safer to extract them by matching the nodes back, but if we stored sourceId/targetId on the edge (we do),
-                // we can just map it! Wait, we deleted them in createEdge to avoid duplication.
-                // It's cleaner to query them explicitly. Let's adjust the query.
+                for (let hop = 0; hop < options.depth && frontier.length; hop++) {
+                    const next = await tx.run(ADJACENT_PEOPLE, {
+                        personIds: frontier, edgeTypes: options.edgeTypes ?? [],
+                    });
+                    frontier = [];
+                    for (const record of next.records) {
+                        const edge = this.mapRelToEdge(record);
+                        edges.set(edge.id, edge);
+                        const neighbor = this.mapNodeToPerson(record.get('neighbor'));
+                        if (neighbor.id === personId || neighbors.has(neighbor.id)) continue;
+                        neighbors.set(neighbor.id, neighbor);
+                        frontier.push(neighbor.id);
+                    }
+                }
+                return { center, neighbors: [...neighbors.values()], edges: [...edges.values()] };
             });
-
-            // Alternative query for safe parsing
-            const safeQuery = `
-                MATCH path = (center:Person {id: $personId})-[r${typesStr}*0..${depth}]-(neighbor:Person)
-                UNWIND nodes(path) AS n
-                UNWIND relationships(path) AS rel
-                WITH DISTINCT n, rel
-                RETURN collect(DISTINCT n) AS nodes, 
-                       collect(DISTINCT {r: rel, sourceId: startNode(rel).id, targetId: endNode(rel).id, edgeType: type(rel)}) AS edges
-            `;
-            const safeResult = await session.executeRead(tx => tx.run(safeQuery, { personId }));
-
-            const allNodes = safeResult.records[0].get('nodes').map((n: any) => this.mapNodeToPerson(n));
-            const neighbors = allNodes.filter((n: Person) => n.id !== personId);
-
-            const edgesList = safeResult.records[0].get('edges').map((e: any) => {
-                if (e.r == null) return null; // Can happen if 0 edges
-                const props = e.r.properties;
-                return {
-                    id: props.id,
-                    sourceId: e.sourceId,
-                    targetId: e.targetId,
-                    edgeType: e.edgeType as EdgeType,
-                    direction: props.direction,
-                    confidence: props.confidence,
-                    startDate: props.startDate,
-                    endDate: props.endDate,
-                    description: props.description,
-                    evidence: props.evidence ? JSON.parse(props.evidence) : undefined,
-                } as Edge;
-            }).filter(Boolean);
-
-            // Deduplicate edges
-            const uniqueEdges = new Map<string, Edge>();
-            edgesList.forEach((e: Edge) => {
-                if (!uniqueEdges.has(e.id)) uniqueEdges.set(e.id, e);
-            });
-
-            return { center, neighbors, edges: Array.from(uniqueEdges.values()) };
         } finally {
             await session.close();
         }
@@ -417,26 +406,27 @@ export class Neo4jStore implements IGraphStore {
         }
     }
 
+    /**
+     * @param personIds - Optional selection of people.
+     * @returns Selected lifespans, events, internal edges and date range.
+     */
     async getTimelineData(personIds?: string[]): Promise<TimelineData> {
         const session = getDriver().session();
         try {
             // First fetch persons and their events
-            let personQuery = `MATCH (p:Person) OPTIONAL MATCH (p)-[:HAS_EVENT]->(e:Event)`;
+            let personQuery = `MATCH (p:Person)`;
             const params: any = {};
 
             if (personIds && personIds.length > 0) {
                 personQuery += ` WHERE p.id IN $personIds`;
                 params.personIds = personIds;
             }
-            personQuery += ` RETURN p, collect(e) as events`;
+            personQuery += ` OPTIONAL MATCH (p)-[:HAS_EVENT]->(e:Event) RETURN p, collect(e) as events`;
 
             const pResult = await session.executeRead(tx => tx.run(personQuery, params));
 
-            const personsSet = new Set<string>();
-
             const timelinePersons = pResult.records.map(r => {
                 const p = this.mapNodeToPerson(r.get('p'));
-                personsSet.add(p.id);
 
                 const events = r.get('events').filter((e: any) => e != null).map((e: any) => this.mapNodeToEvent(e))
                     .sort((a: any, b: any) => a.date.localeCompare(b.date));
@@ -486,25 +476,19 @@ export class Neo4jStore implements IGraphStore {
         }
     }
 
+    /** @returns The number of incident person links for every person, including zero. */
     async getDegreesMap(): Promise<Map<string, number>> {
         const session = getDriver().session();
         try {
             const query = `
-                MATCH (p:Person)-[r]-()
+                MATCH (p:Person)
+                OPTIONAL MATCH (p)-[r]-(:Person)
                 RETURN p.id as id, count(r) as degree
             `;
             const result = await session.executeRead(tx => tx.run(query));
             const map = new Map<string, number>();
             result.records.forEach(r => {
                 map.set(r.get('id'), r.get('degree').toNumber());
-            });
-            // Also need to set 0 for isolated nodes
-            const isolatedQuery = `
-                MATCH (p:Person) WHERE NOT (p)--() RETURN p.id as id
-            `;
-            const isolatedResult = await session.executeRead(tx => tx.run(isolatedQuery));
-            isolatedResult.records.forEach(r => {
-                map.set(r.get('id'), 0);
             });
 
             return map;
@@ -513,12 +497,13 @@ export class Neo4jStore implements IGraphStore {
         }
     }
 
+    /** @returns Separate counts of people, person-to-person links and events. */
     async getCounts(): Promise<{ persons: number; edges: number; events: number; }> {
         const session = getDriver().session();
         try {
             const result = await session.executeRead(tx => tx.run(`
                 MATCH (p:Person) WITH count(p) as persons
-                OPTIONAL MATCH ()-[r]->() WITH persons, count(r) as edges
+                OPTIONAL MATCH (:Person)-[r]->(:Person) WITH persons, count(r) as edges
                 OPTIONAL MATCH (e:Event) RETURN persons, edges, count(e) as events
             `));
             const r = result.records[0];
@@ -534,15 +519,27 @@ export class Neo4jStore implements IGraphStore {
 
     // ── Serialization Helpers ───────────────────────────────────────
 
+    // Hydration and store writes encode nested fields as JSON. Decode only
+    // those fields so scalar strings retain their original representation.
+    private decodeNested(value: unknown): unknown {
+        if (typeof value !== 'string') return value;
+        try {
+            return JSON.parse(value);
+        } catch {
+            // Preserve plain text from older, unvalidated writes.
+            return value;
+        }
+    }
+
     private mapNodeToPerson(node: any): Person {
-        const props = node.properties;
-        return {
-            ...props,
-            alternateNames: props.alternateNames ? JSON.parse(props.alternateNames) : undefined,
-            occupations: props.occupations ? JSON.parse(props.occupations) : undefined,
-            affiliations: props.affiliations ? JSON.parse(props.affiliations) : undefined,
-            tags: props.tags ? JSON.parse(props.tags) : undefined,
-        } as Person;
+        const props = { ...node.properties };
+        for (const field of [
+            'alternateNames', 'birthPlace', 'deathPlace', 'nationalities', 'occupations',
+            'affiliations', 'provenance', 'tags', 'customFields',
+        ]) {
+            if (field in props) props[field] = this.decodeNested(props[field]);
+        }
+        return props as Person;
     }
 
     private mapRelToEdge(record: any): Edge {
@@ -562,7 +559,8 @@ export class Neo4jStore implements IGraphStore {
             startDate: props.startDate,
             endDate: props.endDate,
             description: props.description,
-            evidence: props.evidence ? JSON.parse(props.evidence) : undefined,
+            evidence: this.decodeNested(props.evidence),
+            tags: this.decodeNested(props.tags),
         } as Edge;
     }
 
@@ -578,16 +576,12 @@ export class Neo4jStore implements IGraphStore {
      * Translates rich nested objects into JSON strings for Neo4j storage
      * because Neo4j properties cannot be nested maps or array of maps.
      */
-    private serializeObject(obj: any): any {
-        const clean: any = {};
-        for (const key of Object.keys(obj)) {
-            const val = obj[key];
-            if (val === undefined || val === null) continue;
-            if (typeof val === 'object') {
-                clean[key] = JSON.stringify(val);
-            } else {
-                clean[key] = val;
-            }
+    private serializeObject(obj: object, mode: 'create' | 'patch' = 'create'): Record<string, unknown> {
+        const clean: Record<string, unknown> = {};
+        for (const [key, val] of Object.entries(obj)) {
+            // SET += removes a property only when it receives a literal null.
+            if (val === undefined || (val === null && mode === 'create')) continue;
+            clean[key] = val !== null && typeof val === 'object' ? JSON.stringify(val) : val;
         }
         return clean;
     }

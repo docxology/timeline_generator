@@ -167,14 +167,29 @@ export const FocalGraphSchema = z.object({
 /** Schema for creating a new person (no id required — auto-generated). */
 export const CreatePersonSchema = PersonSchema.omit({ id: true });
 
-/** Schema for partially updating an existing person. */
-export const UpdatePersonSchema = PersonSchema.partial().omit({ id: true });
+/**
+ * Only fields that were optional on creation can be cleared with JSON null.
+ * @param shape - Mutable fields before making every patch key optional.
+ * @returns The same validators, with nullable optional fields.
+ */
+function patchFields<T extends Record<string, z.ZodType>>(shape: T) {
+    return Object.fromEntries(Object.entries(shape).map(([key, field]) => [
+        key, field instanceof z.ZodOptional ? field.nullable() : field,
+    ])) as {
+        [K in keyof T]: T[K] extends z.ZodOptional ? z.ZodNullable<T[K]> : T[K];
+    };
+}
+
+/** A person's ID is never part of a property update. */
+export const UpdatePersonSchema = z.object(patchFields(CreatePersonSchema.shape)).partial();
 
 /** Schema for creating a new edge (no id required — auto-generated). */
 export const CreateEdgeSchema = EdgeSchema.omit({ id: true });
 
-/** Schema for partially updating an existing edge. */
-export const UpdateEdgeSchema = EdgeSchema.partial().omit({ id: true });
+/** Relationship identity, endpoints and type are fixed at creation. */
+export const UpdateEdgeSchema = z.object(patchFields(CreateEdgeSchema.omit({
+    sourceId: true, targetId: true, edgeType: true,
+}).shape)).partial();
 
 /** Schema for creating a new temporal event (no id required — auto-generated). */
 export const CreateEventSchema = TemporalEventSchema.omit({ id: true });

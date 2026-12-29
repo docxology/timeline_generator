@@ -5,7 +5,10 @@
  */
 
 import type { FastifyInstance } from 'fastify';
-import { store } from '../store.js';
+import { UpdatePersonSchema } from 'shared';
+import { NetworkOptionsSchema, PersonNotFoundError, store } from '../store.js';
+
+const personPatch = UpdatePersonSchema.strict();
 
 /**
  * Register person routes on the Fastify instance.
@@ -71,13 +74,14 @@ export async function personRoutes(app: FastifyInstance): Promise<void> {
     /**
      * PATCH /api/persons/:id
      * Partially update an existing person.
-     * @body Partial Person data
-     * @returns Updated Person | 404 error
+     * @body Mutable Person fields. Null removes an optional field.
+     * @returns Updated Person | 400 invalid patch | 404 missing person
      */
     app.patch('/api/persons/:id', async (request, reply) => {
         const { id } = request.params as { id: string };
-        const data = request.body as any;
-        const updated = await store.updatePerson(id, data);
+        const patch = personPatch.safeParse(request.body);
+        if (!patch.success) return reply.status(400).send({ error: 'Invalid person update' });
+        const updated = await store.updatePerson(id, patch.data);
         if (!updated) return reply.status(404).send({ error: 'Person not found' });
         return updated;
     });
@@ -125,22 +129,30 @@ export async function personRoutes(app: FastifyInstance): Promise<void> {
     /**
      * GET /api/persons/:id/network
      * Compute the ego network around a person using BFS traversal.
-     * @query depth - BFS traversal depth (default: 1).
+     * @query depth - Integer traversal depth from 1 through 3 (default 1).
      * @query edgeTypes - Comma-separated list of EdgeTypes to follow.
-     * @returns NetworkResponse | 404 error
+     * @returns NetworkResponse | 400 invalid filters | 404 missing person
      */
     app.get('/api/persons/:id/network', async (request, reply) => {
         const { id } = request.params as { id: string };
-        const { depth, edgeTypes } = request.query as { depth?: string; edgeTypes?: string };
+        const { depth = '1', edgeTypes } = request.query as { depth?: unknown; edgeTypes?: unknown };
+        if (typeof depth !== 'string' || !/^\d+$/.test(depth) ||
+            (edgeTypes !== undefined && typeof edgeTypes !== 'string')) {
+            return reply.status(400).send({ error: 'Invalid network filters' });
+        }
+        const options = NetworkOptionsSchema.safeParse({
+            depth: Number(depth),
+            edgeTypes: edgeTypes?.split(','),
+        });
+        if (!options.success) return reply.status(400).send({ error: 'Invalid network filters' });
         try {
-            const network = await store.getEgoNetwork(
-                id,
-                depth ? parseInt(depth) : 1,
-                edgeTypes ? edgeTypes.split(',') as any : undefined,
-            );
-            return network;
-        } catch (e: any) {
-            return reply.status(404).send({ error: e.message });
+            return await store.getEgoNetwork(id, options.data.depth, options.data.edgeTypes);
+        } catch (error) {
+            if (error instanceof PersonNotFoundError) {
+                return reply.status(404).send({ error: 'Person not found' });
+            }
+            request.log.error({ err: error }, 'Network query failed');
+            return reply.status(500).send({ error: 'Network query failed' });
         }
     });
 }

@@ -46,6 +46,7 @@ packages/
 │   └── src/__tests__/
 │       ├── store.test.ts         # IGraphStore CRUD, network queries, edge update, graph assembly (51 tests)
 │       ├── routes.test.ts        # Store-level route logic + normalizations (45 tests)
+│       ├── graph-integrity.test.ts # Fastify and graph contracts (13 default tests)
 │       └── research-routes.test.ts # Fastify HTTP integration for Add/Enrich endpoints (8 tests)
 └── seed-data/
     └── src/__tests__/
@@ -58,8 +59,28 @@ packages/
 |---|---|---|---|
 | `shared` | 3 | 72 | Schemas, constants, barrel exports |
 | `seed-data` | 1 | 28 | Data integrity, referential checks, edge type consistency |
-| `backend` | 3 | 104 | Store methods, edge update, graph assembly, HTTP route handler logic, research/enrichment |
-| **Total** | **7** | **204** | |
+| `backend` | 4 | 117 | Store methods, graph integrity, HTTP handlers, research/enrichment |
+| **Default total** | **8** | **217** | |
+
+## Persistent graph checks
+
+The default suite runs the [graph contracts](../packages/backend/src/__tests__/graph-integrity.test.ts)
+through Fastify with an in-memory graph. To repeat them against Neo4j, use a
+dedicated, empty local Neo4j 5.26 instance with no application connected.
+Set `NEO4J_USER` and `NEO4J_PASSWORD` for that instance. For example, if its
+Bolt port is 17687, run the following from the workspace root.
+
+```bash
+TIMELINE_NEO4J_TESTS=1 NEO4J_URI=bolt://127.0.0.1:17687 \
+  pnpm --filter backend test src/__tests__/graph-integrity.test.ts
+```
+
+The suite requires an explicit loopback Bolt URI and checks for an empty
+database before writing. It loads the seed data for a GET-to-PATCH round trip
+and creates fictional people, links and events to test cycles, parallel links,
+isolated people and shared event ownership. Cleanup targets seed and fixture
+IDs. Use a disposable database so an interrupted run cannot affect application
+data.
 
 ## Test Categories
 

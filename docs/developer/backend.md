@@ -16,6 +16,7 @@ src/
 └── __tests__/
     ├── store.test.ts           # In-memory IGraphStore cases
     ├── routes.test.ts          # Store-level route cases and normalization cases
+    ├── graph-integrity.test.ts # HTTP and store contracts with optional Neo4j checks
     └── research-routes.test.ts # Fastify injection cases for add/enrich
 ```
 

@@ -13,10 +13,10 @@ packages. Their package roots export the TypeScript source entry points.
 | [`shared` mutation schemas](../../packages/shared/src/schemas.ts) | `CreatePersonSchema`, `UpdatePersonSchema`, `CreateEdgeSchema`, `UpdateEdgeSchema`, `CreateEventSchema` |
 | [`seed-data` barrel](../../packages/seed-data/src/index.ts) | `seedPersons`, `seedEdges`, `seedEvents`, the packaged graph records described in the [seed guide](../seed-data.md) |
 
-Use the shared Zod schemas when a caller needs explicit validation. The
-current person and edge route handlers pass JSON bodies to the store; the
-presence of a shared schema does not define an automatic HTTP validation
-response. See the [data model](../data-model.md) for record conventions.
+Person and edge PATCH handlers validate the shared update schemas, which
+allow `null` to clear optional fields. Person PATCH also rejects unknown
+keys, including `id`. The create routes still delegate directly to the store.
+See the [data model](../data-model.md) for record conventions.
 
 The backend [`IGraphStore`](../../packages/backend/src/store.ts) owns person,
 edge and event operations, ego networks and paths, timeline data, degrees and

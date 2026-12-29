@@ -38,7 +38,7 @@ Defines the storage contract. All routes import and call methods on a lazy proxy
 | `getPersonById` | `(id) → Promise<Person \| undefined>` | Cypher MATCH by id property |
 | `createPerson` | `(data) → Promise<Person>` | Cypher CREATE with serialized props |
 | `updatePerson` | `(id, data) → Promise<Person \| undefined>` | Cypher SET += partial update |
-| `deletePerson` | `(id) → Promise<boolean>` | Removes the person and incident relationships |
+| `deletePerson` | `(id) → Promise<boolean>` | Removes the person, incident relationships and solely owned events |
 
 #### Edge Operations
 
@@ -62,13 +62,13 @@ Defines the storage contract. All routes import and call methods on a lazy proxy
 
 | Operation | Neo4j | In-memory test store |
 | --- | --- | --- |
-| Delete a person | `DETACH DELETE` removes the person and its incident relationships. This removes the person's `HAS_EVENT` links while retaining the linked `Event` nodes. | Removes the person entry. Incident edge entries and event records remain in their maps. |
+| Delete a person | In one transaction, remove linked events with no other `Person` owner, then detach and delete the person. Shared events keep their other `HAS_EVENT` links. If their `personId` names the deleted person, it changes to the lexicographically smallest surviving owner ID. | Remove the person, incident edges and events with that `personId`. The fixture supports one owner per event. |
 | Delete an edge | Deletes the matching relationship and preserves connected nodes. | Removes the edge entry and preserves its endpoint people and event records. |
 
 The REST API has no event deletion route. The events route for a deleted
 person returns `404` because it first checks for the person.
-[Store tests](../packages/backend/src/__tests__/store.test.ts) check
-person and edge record removal in memory. See the
+[Graph integrity tests](testing.md#persistent-graph-checks) cover deletion
+and event counts in memory and optionally in Neo4j. See the
 [Neo4j DELETE reference](https://neo4j.com/docs/cypher-manual/current/clauses/delete/)
 for relationship detachment.
 
@@ -76,11 +76,11 @@ for relationship detachment.
 
 | Method | Signature | Description |
 |---|---|---|
-| `getEgoNetwork` | `(personId, depth?, edgeTypes?) → Promise<NetworkResponse>` | Variable-length path traversal |
+| `getEgoNetwork` | `(personId, depth?, edgeTypes?) → Promise<NetworkResponse>` | Breadth-first traversal, one to three hops, with bound ID and edge type lists |
 | `findShortestPath` | `(fromId, toId) → Promise<PathResult \| null>` | Native `shortestPath()` Cypher function |
 | `getTimelineData` | `(personIds?) → Promise<TimelineData>` | Aggregated timeline with events and edges |
-| `getDegreesMap` | `() → Promise<Map<string, number>>` | Degree COUNT aggregation |
-| `getCounts` | `() → Promise<{persons, edges, events}>` | Full entity count query |
+| `getDegreesMap` | `() → Promise<Map<string, number>>` | Count incident person links, including zero for isolated people |
+| `getCounts` | `() → Promise<{persons, edges, events}>` | Count people, directed person-to-person links and event nodes separately |
 
 ## Seed Data Hydration
 
