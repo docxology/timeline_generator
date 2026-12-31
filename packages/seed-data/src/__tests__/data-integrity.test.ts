@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { seedPersons } from '../persons';
-import { seedEdges } from '../edges';
-import { seedEvents } from '../events';
+import { seedPersons } from '../persons.js';
+import { seedEdges } from '../edges.js';
+import { seedEvents } from '../events.js';
 import { PersonSchema, EdgeSchema, TemporalEventSchema, EdgeType, EDGE_TYPE_TO_CATEGORY } from 'shared';
 
 describe('Seed Data Integrity', () => {

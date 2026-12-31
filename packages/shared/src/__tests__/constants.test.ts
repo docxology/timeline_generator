@@ -11,7 +11,7 @@ import {
     DOMAIN_COLORS,
     EdgeDirection,
     LAYER_PRESETS,
-} from '../constants';
+} from '../constants.js';
 
 describe('EdgeType enum', () => {
     it('has 24 edge types', () => {

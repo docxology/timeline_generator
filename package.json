@@ -5,9 +5,9 @@
   "packageManager": "pnpm@11.29.0",
   "description": "Networked Life Encoding for People, Ideas, and Civilizational Threads",
   "scripts": {
-    "dev": "concurrently \"pnpm --filter backend dev\" \"pnpm --filter frontend dev\"",
+    "dev": "pnpm --filter shared build && pnpm --filter seed-data build && concurrently \"pnpm --filter backend dev\" \"pnpm --filter frontend dev\"",
     "build": "pnpm --filter shared build && pnpm --filter seed-data build && pnpm --filter backend build && pnpm --filter frontend build",
-    "dev:backend": "pnpm --filter backend dev",
+    "dev:backend": "pnpm --filter shared build && pnpm --filter seed-data build && pnpm --filter backend dev",
     "dev:frontend": "pnpm --filter frontend dev",
     "test": "pnpm -r --filter shared --filter seed-data --filter backend run test --dir src"
   },

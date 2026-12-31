@@ -6,7 +6,7 @@
  */
 
 import { z } from 'zod';
-import { EdgeType, EdgeDirection, EventType, DatePrecision } from './constants';
+import { EdgeType, EdgeDirection, EventType, DatePrecision } from './constants.js';
 
 // ─── Place Schema ───────────────────────────────────────────────────
 

@@ -3,10 +3,15 @@
     "compilerOptions": {
         "outDir": "./dist",
         "rootDir": "./src",
-        "module": "ESNext",
-        "moduleResolution": "bundler"
+        "module": "NodeNext",
+        "moduleResolution": "NodeNext"
     },
     "include": [
         "src"
+    ],
+    "exclude": [
+        "src/__tests__",
+        "dist",
+        "node_modules"
     ]
 }
