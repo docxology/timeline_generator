@@ -1,3 +1,3 @@
-export { seedPersons } from './persons';
-export { seedEdges } from './edges';
-export { seedEvents } from './events';
+export { seedPersons } from './persons.js';
+export { seedEdges } from './edges.js';
+export { seedEvents } from './events.js';

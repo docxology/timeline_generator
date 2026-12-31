@@ -5,7 +5,7 @@
  * for use in application code without runtime validation overhead.
  */
 
-import { EdgeType, EdgeDirection, EventType, DatePrecision } from './constants';
+import { EdgeType, EdgeDirection, EventType, DatePrecision } from './constants.js';
 
 // ─── Geo Location ───────────────────────────────────────────────────
 

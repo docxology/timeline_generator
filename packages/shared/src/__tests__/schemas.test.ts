@@ -10,8 +10,8 @@ import {
     CreateEventSchema,
     PlaceSchema,
     SourceSchema,
-} from '../schemas';
-import { EdgeType, EdgeDirection, EventType, DatePrecision } from '../constants';
+} from '../schemas.js';
+import { EdgeType, EdgeDirection, EventType, DatePrecision } from '../constants.js';
 
 // ── Valid Test Data ──────────────────────────────────────────────────
 

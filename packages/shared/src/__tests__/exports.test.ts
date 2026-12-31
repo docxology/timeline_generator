@@ -6,7 +6,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import * as shared from '../index';
+import * as shared from '../index.js';
 
 describe('Shared Package Exports', () => {
     describe('Type Exports', () => {
