@@ -177,6 +177,15 @@ def check_manuscript(root: Path, output_dir=None):
     base = root / MANUSCRIPT_DIR
     current_schema = manifest.get("schema") == RENDER_SCHEMA
     checks.append(_check("manuscript.render.schema", "required", current_schema, f"expected {RENDER_SCHEMA}"))
+    stale_inputs = []
+    for key, name in (("config", "config.yaml"), ("bibliography", "references.bib")):
+        path = base / name
+        if not path.is_file() or _sha256(path) != manifest.get(key):
+            stale_inputs.append(name)
+    checks.append(_check(
+        "manuscript.render.inputs", "required", not stale_inputs,
+        ", ".join(stale_inputs) or "configuration and bibliography match manifest",
+    ))
     stale = [n for n, d in (manifest.get("sources") or {}).items() if not (base / n).is_file() or _sha256(base / n) != d]
     checks.append(_check("manuscript.render.sources", "required", not stale, ", ".join(stale) or "sources match manifest"))
     bad = [n for n, d in (manifest.get("outputs") or {}).items() if not (out / n).is_file() or _sha256(out / n) != d]
