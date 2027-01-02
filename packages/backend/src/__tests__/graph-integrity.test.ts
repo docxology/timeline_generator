@@ -197,6 +197,26 @@ describe.each(backends)('Graph integrity (%s)', backend => {
         });
     }
 
+    it('matches a tag-only search through the store and persons endpoint', async () => {
+        const tag = 'zephyr-tag-only';
+        const tagged = await graph.createPerson({
+            canonicalName: 'Nora Quill', alternateNames: ['NQ'], bioSummary: 'Tagged person',
+            occupations: [], tags: [tag], confidence: 0.7,
+        });
+        ids.push(tagged.id);
+        expect(tagged.canonicalName.toLowerCase()).not.toContain(tag);
+        expect(tagged.alternateNames?.some(name => name.toLowerCase().includes(tag))).toBe(false);
+
+        const stored = await graph.getAllPersons({ search: tag });
+        expect(stored.map(person => person.id)).toContain(tagged.id);
+
+        const response = await app.inject(`/api/persons?search=${encodeURIComponent(tag)}`);
+        expect(response.statusCode).toBe(200);
+        const body = response.json<{ data: Person[]; total: number }>();
+        expect(body.data.map(person => person.id)).toContain(tagged.id);
+        expect(body.total).toBe(body.data.length);
+    });
+
     it('returns just the center for a person with events but no person links', async () => {
         const response = await app.inject(`/api/persons/${isolated.id}/network?depth=3`);
         expect(response.statusCode).toBe(200);

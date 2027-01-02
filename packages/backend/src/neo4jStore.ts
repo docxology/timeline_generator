@@ -31,7 +31,16 @@ export class Neo4jStore implements IGraphStore {
             const params: any = {};
 
             if (filters?.search) {
-                conditions.push(`(toLower(p.canonicalName) CONTAINS toLower($search) OR any(alias IN p.alternateNames WHERE toLower(alias) CONTAINS toLower($search)))`);
+                // Hydration and writes JSON-encode list fields, while older
+                // graphs may store native lists. Match either representation.
+                const textListMatches = (field: string) => `(
+                    CASE
+                        WHEN p.${field} IS NULL THEN false
+                        WHEN valueType(p.${field}) = 'LIST' THEN any(value IN p.${field} WHERE toLower(toString(value)) CONTAINS toLower($search))
+                        ELSE toLower(toString(p.${field})) CONTAINS toLower($search)
+                    END
+                )`;
+                conditions.push(`(toLower(p.canonicalName) CONTAINS toLower($search) OR ${textListMatches('alternateNames')} OR ${textListMatches('tags')})`);
                 params.search = filters.search;
             }
             if (filters?.domain) {
