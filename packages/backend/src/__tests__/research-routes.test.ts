@@ -252,6 +252,59 @@ describe('Research Routes (HTTP/Fastify Integration)', () => {
             expect(newEvent).toBeDefined();
         });
 
+        it('adds an event once across overlapping and repeated enrichment requests', async () => {
+            const person = await store.createPerson({
+                canonicalName: 'Mocked Person',
+                occupations: [],
+                confidence: 0.5
+            });
+            const previous = await store.createEvent({
+                personId: person.id,
+                type: 'PUBLICATION',
+                title: 'Mocked Paper',
+                date: '1931'
+            });
+            const enrich = () => app.inject({
+                method: 'POST',
+                url: `/api/research/enrich/${person.id}`
+            });
+
+            const responses = await Promise.all([enrich(), enrich()]);
+            expect(responses.map(response => response.statusCode)).toEqual([200, 200]);
+            expect(responses.map(response => response.json().addedEvents.length).sort()).toEqual([0, 1]);
+
+            const repeated = await enrich();
+            expect(repeated.statusCode).toBe(200);
+            expect(repeated.json().addedEvents).toEqual([]);
+
+            const events = await store.getEventsForPerson(person.id);
+            expect(events.map(event => event.date)).toEqual(['1930', '1931']);
+            expect(events.find(event => event.date === '1931')?.id).toBe(previous.id);
+        });
+
+        it('recognizes a matching event already stored with a regular event ID', async () => {
+            const person = await store.createPerson({
+                canonicalName: 'Mocked Person',
+                occupations: [],
+                confidence: 0.5
+            });
+            const previous = await store.createEvent({
+                personId: person.id,
+                type: 'PUBLICATION',
+                title: 'Mocked Paper',
+                date: '1930'
+            });
+
+            const response = await app.inject({
+                method: 'POST',
+                url: `/api/research/enrich/${person.id}`
+            });
+
+            expect(response.statusCode).toBe(200);
+            expect(response.json().addedEvents).toEqual([]);
+            expect(await store.getEventsForPerson(person.id)).toEqual([previous]);
+        });
+
         it('handles Perplexity API failure gracefully', async () => {
             fetchMock.mockRejectedValueOnce(new Error('Network Error'));
 

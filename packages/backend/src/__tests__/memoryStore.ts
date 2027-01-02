@@ -132,6 +132,18 @@ export class MemoryStore implements IGraphStore {
         return event;
     }
 
+    async createSuggestedEvent(data: Omit<TemporalEvent, 'id'>): Promise<TemporalEvent | undefined> {
+        if (!this.persons.has(data.personId)) return undefined;
+        for (const event of this.events.values()) {
+            if (event.personId === data.personId && event.type === data.type && event.title === data.title
+                && event.date === data.date && (event.endDate ?? '') === (data.endDate ?? '')) {
+                return undefined;
+            }
+        }
+        // The existing create method inserts synchronously before returning its promise.
+        return this.createEvent(data);
+    }
+
     async getEgoNetwork(personId: string, depth: number = 1, edgeTypes?: EdgeType[]): Promise<NetworkResponse> {
         NetworkOptionsSchema.parse({ depth, edgeTypes });
         const center = this.persons.get(personId);

@@ -69,7 +69,9 @@ Enrich an existing person with additional Perplexity research data. Reuses the s
 - `occupations` — new occupations merged (deduped by name, case-insensitive)
 - `tags` — new tags merged (deduped)
 - **Edges** — creates new edges to existing persons if targets are found in graph
-- **Events** — creates new events (birth, death, publications, awards, etc.)
+- **Events** — creates events with a new combination of type, title, start date,
+  and end date for that person. `addedEvents` contains only the records inserted
+  by this request, including when requests overlap.
 
 **Response shape:**
 
