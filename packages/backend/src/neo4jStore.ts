@@ -47,11 +47,11 @@ export class Neo4jStore implements IGraphStore {
                 conditions.push(`p.primaryDomain = $domain`);
                 params.domain = filters.domain;
             }
-            if (filters?.minYear) {
+            if (filters?.minYear !== undefined) {
                 conditions.push(`toInteger(substring(p.birthDate, 0, 4)) >= $minYear`);
                 params.minYear = filters.minYear;
             }
-            if (filters?.maxYear) {
+            if (filters?.maxYear !== undefined) {
                 conditions.push(`toInteger(substring(p.birthDate, 0, 4)) <= $maxYear`);
                 params.maxYear = filters.maxYear;
             }

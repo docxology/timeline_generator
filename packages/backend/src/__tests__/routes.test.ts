@@ -8,7 +8,10 @@
  * that routing logic (parameter parsing, error codes, response shaping) works.
  */
 
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import Fastify, { type FastifyInstance } from 'fastify';
+import { personRoutes } from '../routes/persons.js';
+import { setGraphStore } from '../store.js';
 import { MemoryStore } from './memoryStore.js';
 import { EdgeType, EdgeDirection } from 'shared';
 
@@ -23,6 +26,55 @@ function createTestStore(): MemoryStore {
 // ─────────────────────────────────────────────────────────────────────
 // Persons Route Logic
 // ─────────────────────────────────────────────────────────────────────
+
+describe('GET /api/persons year filters', () => {
+    let app: FastifyInstance;
+    let testStore: MemoryStore;
+
+    beforeEach(async () => {
+        testStore = createTestStore();
+        setGraphStore(testStore);
+        app = Fastify();
+        await app.register(personRoutes);
+    });
+
+    afterEach(async () => {
+        await app.close();
+    });
+
+    it.each([
+        ['minYear=unknown', 'minYear'],
+        ['minYear=1900suffix', 'minYear'],
+        ['maxYear=1e3', 'maxYear'],
+        ['maxYear=9007199254740992', 'maxYear'],
+        ['maxYear=1900&maxYear=2000', 'maxYear'],
+        ['minYear=', 'minYear'],
+    ])('rejects %s', async (query, field) => {
+        const response = await app.inject({ method: 'GET', url: `/api/persons?${query}` });
+        expect(response.statusCode).toBe(400);
+        expect(response.json()).toEqual({ error: `${field} must be a single whole year` });
+    });
+
+    it('applies a zero year as an inclusive bound', async () => {
+        const atBound = await testStore.createPerson({
+            canonicalName: 'Born in year zero',
+            birthDate: '0000',
+            occupations: [{ name: 'Tester' }],
+            confidence: 0.5,
+        });
+        const aboveBound = await testStore.createPerson({
+            canonicalName: 'Born after year zero',
+            birthDate: '0001',
+            occupations: [{ name: 'Tester' }],
+            confidence: 0.5,
+        });
+        const response = await app.inject({ method: 'GET', url: '/api/persons?maxYear=0' });
+        expect(response.statusCode).toBe(200);
+        const ids = response.json<{ data: Array<{ id: string }> }>().data.map(person => person.id);
+        expect(ids).toContain(atBound.id);
+        expect(ids).not.toContain(aboveBound.id);
+    });
+});
 
 describe('Person Routes Logic', () => {
     let store: MemoryStore;

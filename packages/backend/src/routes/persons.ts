@@ -10,6 +10,13 @@ import { NetworkOptionsSchema, PersonNotFoundError, store } from '../store.js';
 
 const personPatch = UpdatePersonSchema.strict();
 
+function parseYearBound(value: unknown): number | undefined | null {
+    if (value === undefined) return undefined;
+    if (typeof value !== 'string' || !/^[+-]?\d+$/.test(value.trim())) return null;
+    const year = Number(value);
+    return Number.isSafeInteger(year) ? year : null;
+}
+
 /**
  * Register person routes on the Fastify instance.
  * @param app - Fastify application instance.
@@ -32,17 +39,21 @@ export async function personRoutes(app: FastifyInstance): Promise<void> {
      * @query domain - Filter by primary domain.
      * @query minYear - Filter by minimum birth year.
      * @query maxYear - Filter by maximum birth year.
-     * @returns {data: Person[], total: number}
+     * @returns {data: Person[], total: number} | 400 invalid year filter
      */
-    app.get('/api/persons', async (request) => {
-        const { search, domain, minYear, maxYear } = request.query as {
-            search?: string; domain?: string; minYear?: string; maxYear?: string;
+    app.get('/api/persons', async (request, reply) => {
+        const query = request.query as {
+            search?: string; domain?: string; minYear?: unknown; maxYear?: unknown;
         };
+        const minYear = parseYearBound(query.minYear);
+        if (minYear === null) return reply.status(400).send({ error: 'minYear must be a single whole year' });
+        const maxYear = parseYearBound(query.maxYear);
+        if (maxYear === null) return reply.status(400).send({ error: 'maxYear must be a single whole year' });
         const persons = await store.getAllPersons({
-            search,
-            domain,
-            minYear: minYear ? parseInt(minYear) : undefined,
-            maxYear: maxYear ? parseInt(maxYear) : undefined,
+            search: query.search,
+            domain: query.domain,
+            minYear,
+            maxYear,
         });
         return { data: persons, total: persons.length };
     });
