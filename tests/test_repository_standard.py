@@ -9,11 +9,16 @@ stack). No mocks are used; every assertion reads tracked repository files.
 from __future__ import annotations
 
 import json
+import os
 import re
+import shutil
 import tomllib
 from pathlib import Path
 
+import pytest
 import yaml
+
+from scripts.render_manuscript import main as manuscript_main
 
 ROOT = Path(__file__).resolve().parents[1]
 PLACEHOLDER = re.compile(r"\{\{[^{}]+\}\}|<<[A-Z][A-Z0-9_]+>>")
@@ -65,6 +70,52 @@ def test_manuscript_sections_exist_and_are_placeholder_free() -> None:
     assert config["authors"]
     bib = (base / "references.bib").read_text(encoding="utf-8")
     assert "@" in bib, "references.bib must contain BibTeX entries"
+
+
+@pytest.mark.parametrize("filename", ["config.yaml", "references.bib"])
+def test_manuscript_check_detects_changed_render_inputs(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], filename: str
+) -> None:
+    manuscript = tmp_path / "docs" / "manuscript"
+    shutil.copytree(ROOT / "docs" / "manuscript", manuscript)
+    args = ["--root", str(tmp_path)]
+    assert manuscript_main([*args, "--formats", "md"]) == 0
+    assert manuscript_main([*args, "--check"]) == 0
+    capsys.readouterr()
+
+    path = manuscript / filename
+    text = path.read_text(encoding="utf-8")
+    if filename == "config.yaml":
+        config = yaml.safe_load(text)
+        config["files"][0], config["files"][1] = config["files"][1], config["files"][0]
+        text = yaml.safe_dump(config, sort_keys=False)
+    else:
+        text += "\n@misc{verification_fixture, title={Verification fixture}}\n"
+    path.write_text(text, encoding="utf-8")
+
+    assert manuscript_main([*args, "--check"]) == 1
+    assert f"[FAIL] manuscript.render.inputs: {filename}" in capsys.readouterr().out
+
+
+def test_manuscript_check_reports_unreadable_render_input(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    manuscript = tmp_path / "docs" / "manuscript"
+    shutil.copytree(ROOT / "docs" / "manuscript", manuscript)
+    args = ["--root", str(tmp_path)]
+    assert manuscript_main([*args, "--formats", "md"]) == 0
+    capsys.readouterr()
+
+    config = manuscript / "config.yaml"
+    mode = config.stat().st_mode & 0o777
+    config.chmod(0)
+    try:
+        if os.access(config, os.R_OK):
+            pytest.skip("test user can read files without read permissions")
+        assert manuscript_main([*args, "--check"]) == 1
+        assert "[FAIL] manuscript.render.inputs: config.yaml" in capsys.readouterr().out
+    finally:
+        config.chmod(mode)
 
 
 def test_versions_align_across_node_and_python_surfaces() -> None:
