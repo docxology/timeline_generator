@@ -7,7 +7,9 @@ import yaml
 
 MANUSCRIPT_DIR = Path("docs/manuscript")
 DEFAULT_OUTPUT_DIR = Path("output/manuscript")
-RENDER_SCHEMA = "docxology-manuscript-render/2"
+RENDER_SCHEMA = "docxology-manuscript-render/3"
+VERIFICATION_FIGURE = "figures/fictional-timeline.png"
+_VERIFICATION_IMAGE = re.compile(r"!\[([^\]]*)\]\(" + re.escape(VERIFICATION_FIGURE) + r"\)")
 SOURCE_DATE_EPOCH = "1798156800"
 _PLACEHOLDER = re.compile(r"\{\{[^{}]+\}\}|<<[A-Z][A-Z0-9_]+>>")
 
@@ -78,6 +80,9 @@ def validate_manuscript(root: Path):
     checks.append(_check("manuscript.files.exist", "required", not missing, ", ".join(missing) or "all present and non-empty"))
     checks.append(_check("manuscript.placeholders", "required", not placeholders, ", ".join(placeholders) or "no unresolved placeholders"))
     checks.append(_check("manuscript.figures", "recommended", (base / "figures").is_dir(), str(MANUSCRIPT_DIR / "figures")))
+    if "03_verification.md" in names:
+        figure = base / VERIFICATION_FIGURE
+        checks.append(_check("manuscript.verification_figure", "required", figure.is_file(), VERIFICATION_FIGURE))
     return checks
 
 def _fallback_html(md: str, title: str) -> str:
@@ -86,6 +91,14 @@ def _fallback_html(md: str, title: str) -> str:
     for block in re.split(r"\n\s*\n", md.strip()):
         lines = [l.strip() for l in block.splitlines() if l.strip()]
         if not lines: continue
+        image = _VERIFICATION_IMAGE.fullmatch(lines[0]) if len(lines) == 1 else None
+        if image:
+            if in_list:
+                body.append("</ul>")
+                in_list = False
+            alt = html.escape(image.group(1), quote=True)
+            body.append(f'<img src="{VERIFICATION_FIGURE}" alt="{alt}">')
+            continue
         h = re.match(r"^(#{1,6})\s+(.*)$", lines[0])
         if h and len(lines) == 1:
             if in_list: body.append("</ul>"); in_list = False
@@ -111,9 +124,18 @@ def render_manuscript(root: Path, output_dir=None, formats=("md", "html", "pdf")
     paper = config["paper"]; title = str(paper["title"]); version = str(paper["version"])
     out = (Path(output_dir) if output_dir else root / DEFAULT_OUTPUT_DIR).resolve(); out.mkdir(parents=True, exist_ok=True)
     combined = "\n\n".join((base / n).read_text(encoding="utf-8").strip() for n in names) + "\n"
+    if "03_verification.md" in names:
+        combined = combined.replace("../../output/" + VERIFICATION_FIGURE, VERIFICATION_FIGURE)
     combined_path = out / "_combined_manuscript.md"; combined_path.write_text(combined, encoding="utf-8")
     env = dict(os.environ); env["SOURCE_DATE_EPOCH"] = SOURCE_DATE_EPOCH
     renderers = {"md": "builtin-concat"}; outputs = {"_combined_manuscript.md": _sha256(combined_path)}; skipped = []
+    sources = {n: _sha256(base / n) for n in names}
+    if "03_verification.md" in names:
+        figure = out / VERIFICATION_FIGURE
+        figure.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(base / VERIFICATION_FIGURE, figure)
+        sources[VERIFICATION_FIGURE] = _sha256(base / VERIFICATION_FIGURE)
+        outputs[VERIFICATION_FIGURE] = _sha256(figure)
     requested = tuple(formats)
     if "html" in requested:
         html_path = out / "manuscript.html"; pandoc = shutil.which("pandoc")
@@ -136,7 +158,7 @@ def render_manuscript(root: Path, output_dir=None, formats=("md", "html", "pdf")
         else:
             skipped.append("pdf")
     manifest = {"schema": RENDER_SCHEMA, "title": title, "version": version,
-                "sources": {n: _sha256(base / n) for n in names}, "bibliography": _sha256(base / "references.bib"),
+                "sources": sources, "bibliography": _sha256(base / "references.bib"),
                 "config": _sha256(base / "config.yaml"), "outputs": outputs, "formats": list(requested),
                 "renderers": renderers, "skipped": skipped}
     (out / "render_manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -153,6 +175,8 @@ def check_manuscript(root: Path, output_dir=None):
     except json.JSONDecodeError as e:
         checks.append(_check("manuscript.render.manifest", "required", False, f"invalid manifest: {e}")); return checks
     base = root / MANUSCRIPT_DIR
+    current_schema = manifest.get("schema") == RENDER_SCHEMA
+    checks.append(_check("manuscript.render.schema", "required", current_schema, f"expected {RENDER_SCHEMA}"))
     stale = [n for n, d in (manifest.get("sources") or {}).items() if not (base / n).is_file() or _sha256(base / n) != d]
     checks.append(_check("manuscript.render.sources", "required", not stale, ", ".join(stale) or "sources match manifest"))
     bad = [n for n, d in (manifest.get("outputs") or {}).items() if not (out / n).is_file() or _sha256(out / n) != d]
