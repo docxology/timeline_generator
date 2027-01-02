@@ -300,12 +300,11 @@ export class Neo4jStore implements IGraphStore {
         const session = getDriver().session();
         try {
             const props = this.serializeObject({ ...data, id: uuid() });
-            // Lock the owning person before checking linked events. Neo4j keeps
-            // the lock until commit even after the temporary property is removed.
+            // A SET that reads its target property gets a write lock before
+            // the read. The matched person's identifier keeps the same value.
             const result = await session.executeWrite(tx => tx.run(
                 `MATCH (p:Person {id: $personId})
-                 SET p._timelineEnrichmentLock = true
-                 REMOVE p._timelineEnrichmentLock
+                 SET p.id = coalesce(p.id, $personId)
                  WITH p
                  WHERE NOT EXISTS {
                      MATCH (p)-[:HAS_EVENT]->(existing:Event)
