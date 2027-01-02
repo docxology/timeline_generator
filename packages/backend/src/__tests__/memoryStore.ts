@@ -56,8 +56,8 @@ export class MemoryStore implements IGraphStore {
             );
         }
         if (filters?.domain) result = result.filter(p => p.primaryDomain === filters.domain);
-        if (filters?.minYear) result = result.filter(p => { const y = p.birthDate ? parseInt(p.birthDate.substring(0, 4)) : null; return y === null || y >= filters.minYear!; });
-        if (filters?.maxYear) result = result.filter(p => { const y = p.birthDate ? parseInt(p.birthDate.substring(0, 4)) : null; return y === null || y <= filters.maxYear!; });
+        if (filters?.minYear !== undefined) result = result.filter(p => { const y = p.birthDate ? parseInt(p.birthDate.substring(0, 4)) : null; return y === null || y >= filters.minYear!; });
+        if (filters?.maxYear !== undefined) result = result.filter(p => { const y = p.birthDate ? parseInt(p.birthDate.substring(0, 4)) : null; return y === null || y <= filters.maxYear!; });
         return result;
     }
 
