@@ -9,6 +9,7 @@ stack). No mocks are used; every assertion reads tracked repository files.
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import tomllib
@@ -94,6 +95,27 @@ def test_manuscript_check_detects_changed_render_inputs(
 
     assert manuscript_main([*args, "--check"]) == 1
     assert f"[FAIL] manuscript.render.inputs: {filename}" in capsys.readouterr().out
+
+
+def test_manuscript_check_reports_unreadable_render_input(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    manuscript = tmp_path / "docs" / "manuscript"
+    shutil.copytree(ROOT / "docs" / "manuscript", manuscript)
+    args = ["--root", str(tmp_path)]
+    assert manuscript_main([*args, "--formats", "md"]) == 0
+    capsys.readouterr()
+
+    config = manuscript / "config.yaml"
+    mode = config.stat().st_mode & 0o777
+    config.chmod(0)
+    try:
+        if os.access(config, os.R_OK):
+            pytest.skip("test user can read files without read permissions")
+        assert manuscript_main([*args, "--check"]) == 1
+        assert "[FAIL] manuscript.render.inputs: config.yaml" in capsys.readouterr().out
+    finally:
+        config.chmod(mode)
 
 
 def test_versions_align_across_node_and_python_surfaces() -> None:

@@ -180,7 +180,11 @@ def check_manuscript(root: Path, output_dir=None):
     stale_inputs = []
     for key, name in (("config", "config.yaml"), ("bibliography", "references.bib")):
         path = base / name
-        if not path.is_file() or _sha256(path) != manifest.get(key):
+        try:
+            matches = path.is_file() and _sha256(path) == manifest.get(key)
+        except OSError:
+            matches = False
+        if not matches:
             stale_inputs.append(name)
     checks.append(_check(
         "manuscript.render.inputs", "required", not stale_inputs,
