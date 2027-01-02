@@ -109,7 +109,7 @@ hr
 log "${BOLD}Stage 2: Install Dependencies${NC}"
 hr
 
-pnpm install --frozen-lockfile 2>/dev/null || pnpm install
+pnpm install --frozen-lockfile
 ok "Dependencies installed"
 echo ""
 
@@ -153,8 +153,10 @@ hr
 log "${BOLD}Stage 4: TypeScript Validation${NC}"
 hr
 
+log "Building workspace dependencies..."
+pnpm run build:workspace-deps
 log "Type-checking backend..."
-(cd packages/backend && npx tsc --noEmit)
+pnpm --filter backend exec tsc --noEmit
 ok "Backend type-check passed (0 errors)"
 
 echo ""
@@ -208,14 +210,21 @@ if [ "$TEST_ONLY" = false ]; then
 
     # Wait for frontend to respond
     log "Waiting for frontend..."
-    WAITED=0
-    while [ $WAITED -lt 15 ]; do
-        if curl -s http://localhost:5173 >/dev/null 2>&1; then
+    frontend_ready=false
+    for ((attempt = 0; attempt < 15; attempt++)); do
+        if ! kill -0 "$DEV_PID" 2>/dev/null; then
+            break
+        fi
+        if curl --fail --silent --max-time 1 http://localhost:5173 >/dev/null; then
+            frontend_ready=true
             break
         fi
         sleep 1
-        WAITED=$((WAITED + 1))
     done
+    if [ "$frontend_ready" = false ]; then
+        kill "$DEV_PID" 2>/dev/null || true
+        fail "Frontend did not become ready at http://localhost:5173"
+    fi
     ok "Frontend live"
 
     # Open the browser
