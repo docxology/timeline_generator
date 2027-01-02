@@ -56,6 +56,8 @@ export interface IGraphStore {
     getEventsForPerson(personId: string): Promise<TemporalEvent[]>;
     /** Create a new temporal event with an auto-generated UUID. */
     createEvent(data: Omit<TemporalEvent, 'id'>): Promise<TemporalEvent>;
+    /** Add a suggested event only if the person has no matching type, title, date and end date. */
+    createSuggestedEvent(data: Omit<TemporalEvent, 'id'>): Promise<TemporalEvent | undefined>;
 
     /** Compute the ego network around a focal person. */
     getEgoNetwork(personId: string, depth?: number, edgeTypes?: EdgeType[]): Promise<NetworkResponse>;

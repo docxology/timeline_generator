@@ -8,6 +8,7 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 
 ### Fixed
 
+- Reuse matching timeline events across repeated and overlapping enrichment requests.
 - Limit timeline rows and dates to the requested people. Only person-to-person
   links contribute to graph degrees and edge counts.
 - Delete a person's exclusively owned events with the person and reassign

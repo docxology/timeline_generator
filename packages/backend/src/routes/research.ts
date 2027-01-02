@@ -213,13 +213,13 @@ export async function researchRoutes(app: FastifyInstance): Promise<void> {
                 result.addedEvents = [];
                 for (const eventData of result.suggestedEvents) {
                     try {
-                        const event = await store.createEvent({
-                            personId: id,
+                        const event = await store.createSuggestedEvent({
                             ...eventData,
+                            personId: id,
                         });
-                        result.addedEvents.push(event);
+                        if (event) result.addedEvents.push(event);
                     } catch {
-                        // Skip duplicate events
+                        // Keep processing suggestions that can be stored.
                     }
                 }
             }

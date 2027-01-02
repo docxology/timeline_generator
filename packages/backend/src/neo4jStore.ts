@@ -296,6 +296,34 @@ export class Neo4jStore implements IGraphStore {
         }
     }
 
+    async createSuggestedEvent(data: Omit<TemporalEvent, 'id'>): Promise<TemporalEvent | undefined> {
+        const session = getDriver().session();
+        try {
+            const props = this.serializeObject({ ...data, id: uuid() });
+            // Lock the owning person before checking linked events. Neo4j keeps
+            // the lock until commit even after the temporary property is removed.
+            const result = await session.executeWrite(tx => tx.run(
+                `MATCH (p:Person {id: $personId})
+                 SET p._timelineEnrichmentLock = true
+                 REMOVE p._timelineEnrichmentLock
+                 WITH p
+                 WHERE NOT EXISTS {
+                     MATCH (p)-[:HAS_EVENT]->(existing:Event)
+                     WHERE existing.type = $props.type AND existing.title = $props.title
+                       AND existing.date = $props.date
+                       AND coalesce(existing.endDate, '') = coalesce($props.endDate, '')
+                 }
+                 CREATE (p)-[:HAS_EVENT]->(e:Event $props)
+                 RETURN e`,
+                { personId: data.personId, props }
+            ));
+            const record = result.records[0];
+            return record ? this.mapNodeToEvent(record.get('e')) : undefined;
+        } finally {
+            await session.close();
+        }
+    }
+
     /**
      * Traverse a breadth-first frontier in one read transaction.
      * @param personId - Center person.
