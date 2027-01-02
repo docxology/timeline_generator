@@ -46,7 +46,7 @@ packages/
 │   └── src/__tests__/
 │       ├── store.test.ts         # IGraphStore CRUD, network queries, edge update, graph assembly (51 tests)
 │       ├── routes.test.ts        # Store-level route logic + normalizations (45 tests)
-│       ├── graph-integrity.test.ts # Fastify and graph contracts (13 default tests)
+│       ├── graph-integrity.test.ts # Fastify and graph contracts (14 default tests)
 │       └── research-routes.test.ts # Fastify HTTP integration for Add/Enrich endpoints (8 tests)
 └── seed-data/
     └── src/__tests__/
@@ -59,8 +59,8 @@ packages/
 |---|---|---|---|
 | `shared` | 3 | 72 | Schemas, constants, barrel exports |
 | `seed-data` | 1 | 28 | Data integrity, referential checks, edge type consistency |
-| `backend` | 4 | 117 | Store methods, graph integrity, HTTP handlers, research/enrichment |
-| **Default total** | **8** | **217** | |
+| `backend` | 4 | 118 | Store methods, graph integrity, HTTP handlers, research/enrichment |
+| **Default total** | **8** | **218** | |
 
 ## Persistent graph checks
 
